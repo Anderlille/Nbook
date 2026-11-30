@@ -133,6 +133,18 @@ public actor ForumImageLoader {
         #endif
         var request = ForumImageRequest.make(url: url)
         request.cachePolicy = cachePolicy
+        do {
+            return try await fetch(request, session: session)
+        } catch {
+            // Some hosts reject a foreign referer; try once more with none before giving up.
+            var bare = URLRequest(url: url)
+            bare.cachePolicy = cachePolicy
+            bare.timeoutInterval = 25
+            return try await fetch(bare, session: session)
+        }
+    }
+
+    private static func fetch(_ request: URLRequest, session: URLSession) async throws -> Data {
         let (data, response) = try await session.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200, data.count <= 20_000_000 else {
             throw SiteError.message("图片暂时无法加载，请重试。")

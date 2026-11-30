@@ -232,10 +232,7 @@ struct FeedView: View {
                     topMargin(visualHeight: verticalMargin)
                 }
                 if showsSearchScope {
-                    HStack(spacing: 8) {
-                        searchScopePicker
-                        if searchScope == .posts { searchCategoryMenu }
-                    }
+                    searchScopePicker
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 2, leading: SeekLayout.gutter, bottom: 8, trailing: SeekLayout.gutter))
@@ -366,30 +363,6 @@ struct FeedView: View {
         category.isEmpty ? "全部板块" : (categories.items.first { $0.id == category }?.title ?? category)
     }
 
-    /// Picks the board the search runs in, right beside the 帖子/用户 switch.
-    private var searchCategoryMenu: some View {
-        Menu {
-            Button("全部板块") { category = "" }
-            ForEach(categories.items) { item in
-                Button(item.title) { category = item.id }
-            }
-        } label: {
-            HStack(spacing: 4) {
-                Text(searchCategoryTitle)
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                Image(systemName: "chevron.down")
-                    .font(.caption2.weight(.bold))
-            }
-            .foregroundStyle(Color.seekInk)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 44)
-            .background(Color.seekCard.opacity(0.5), in: .capsule)
-            .overlay(Capsule().strokeBorder(Color.seekHairline, lineWidth: 0.5))
-        }
-        .accessibilityLabel("选择搜索板块")
-    }
-
     private var searchScopePicker: some View {
         SeekSegmentedPicker(title: "搜索范围", selection: $searchScope,
                             options: FeedSearchScope.allCases, label: \.title)
@@ -507,7 +480,9 @@ struct FeedView: View {
                           placeholder: searchScope.prompt,
                           onSubmit: submitSearch, onOpen: openSearch, onClose: closeSearch)
         } actions: {
-            if !isSearch { newPostButton }
+            if !isSearch {
+                if isSearchExpanded { categoryIconButton } else { newPostButton }
+            }
         }
     }
 
@@ -547,6 +522,24 @@ struct FeedView: View {
         })
         return MacToolbarItem(id: "category", label: "选择版块，当前\(categoryTitle)", image: .inkFilter,
                               kind: .menu(title: categoryTitle, sections: sections))
+    }
+
+    /// Takes the compose button's place while the search field is open: same size, board icon.
+    private var categoryIconButton: some View {
+        let size = min(actionSymbolSize, 32)
+        return Button {
+            showsCategories = true
+        } label: {
+            Image(.inkAllBoards)
+                .resizable().scaledToFit()
+                .frame(width: size, height: size)
+                .foregroundStyle(Color.seekButtonIconOnDark)
+                .frame(width: 48, height: 48)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("选择搜索板块，当前\(searchCategoryTitle)")
+        .glassEffect(.clear.tint(.black).interactive(), in: .circle)
     }
 
     private var newPostButton: some View {

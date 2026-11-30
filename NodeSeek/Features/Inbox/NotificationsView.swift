@@ -81,9 +81,8 @@ struct NotificationsView: View {
                     .foregroundStyle(Color.seekInk)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                if hasUnread(selection) {
-                    markAllReadButton(userID: userID)
-                }
+                markAllReadButton(userID: userID)
+                    .disabled(!hasUnread(selection))
             }
             .frame(minHeight: 44)
 

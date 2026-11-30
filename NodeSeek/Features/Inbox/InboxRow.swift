@@ -30,6 +30,13 @@ struct InboxRow: View {
             }
             .frame(minHeight: 40, alignment: .center)
         }
+        // The list stays; the content sits in a bubble of its own.
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(Color.seekCard, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 4, leading: SeekLayout.gutter, bottom: 4, trailing: SeekLayout.gutter))
         .contentShape(.rect)
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 52 }
         .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }

@@ -71,15 +71,21 @@ public enum MarkdownBlock: Equatable, Sendable {
                 flush(); result.append(.vote(id))
             } else if trimmed.isEmpty { flush() }
             else {
+                // A picture wrapped in a link ([![alt](img)](href)) keeps the picture and drops
+                // the wrapper, which otherwise leaked as a stray "[" and "](href)".
+                let unwrapped = line.replacingOccurrences(
+                    of: #"\[!\[([^\]]*)\]\(([^)\s]+)\)\]\([^)]*\)"#,
+                    with: "![$1]($2)",
+                    options: .regularExpression)
                 // An introduction or signature pasted as HTML still shows its pictures.
-                let expanded = line.contains("<img")
-                    ? line.replacingOccurrences(
+                let expanded = unwrapped.contains("<img")
+                    ? unwrapped.replacingOccurrences(
                         of: #"<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["'][^>]*>"#,
                         with: "![图片]($1)",
                         options: .regularExpression)
-                    : line
+                    : unwrapped
                 let images = expanded.matches(of: embeddedContentRule)
-                if images.isEmpty { text.append(line) }
+                if images.isEmpty { text.append(unwrapped) }
                 else {
                     var start = expanded.startIndex
                     for match in images {
