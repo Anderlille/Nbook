@@ -477,9 +477,14 @@ struct FeedView: View {
     }
 
     private var filterBar: some View {
-        let categoryTitle = categories.items.first { $0.id == category }?.title ?? category
+        // While the search field is open the chip shows, and edits, the board the search runs in.
+        let shownCategory = isSearchExpanded ? searchCategory : category
+        let categoryTitle = categories.items.first { $0.id == shownCategory }?.title ?? shownCategory
         let sortSelection = showsSortInCategoryPicker ? nil : $sort
-        return FeedFilterBar(category: categoryTitle, sort: sortSelection, onCategories: { showsCategories = true },
+        return FeedFilterBar(category: categoryTitle, sort: sortSelection, onCategories: {
+            picksSearchCategory = isSearchExpanded || isSearch
+            showsCategories = true
+        },
                              isSearchExpanded: isSearchExpanded) {
             FeedSearchBar(query: $query, isExpanded: isSearchExpanded, focus: $isSearchFocused,
                           placeholder: searchScope.prompt,
