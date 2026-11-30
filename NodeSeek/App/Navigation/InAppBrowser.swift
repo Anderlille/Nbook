@@ -33,6 +33,8 @@ final class InAppBrowserRouter {
 struct InAppBrowser: View {
     let url: URL
     @State private var page: WebPage
+    @State private var history: [URL] = []
+    @State private var historyIndex = -1
     @Environment(\.dismiss) private var dismiss
 
     init(url: URL) {
@@ -58,7 +60,13 @@ struct InAppBrowser: View {
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbarContent }
-            .task { page.load(url) }
+            .onChange(of: page.url) { _, current in
+                if let current { record(current) }
+            }
+            .task {
+                record(url)
+                page.load(url)
+            }
     }
 
     @ViewBuilder
@@ -77,6 +85,29 @@ struct InAppBrowser: View {
         page.url ?? url
     }
 
+    private var canGoBack: Bool { historyIndex > 0 }
+    private var canGoForward: Bool { historyIndex >= 0 && historyIndex < history.count - 1 }
+
+    /// `WebPage` has no back list of its own, so the visited addresses are kept here.
+    private func record(_ address: URL) {
+        if historyIndex >= 0, history[historyIndex] == address { return }
+        if historyIndex < history.count - 1 { history.removeSubrange((historyIndex + 1)...) }
+        history.append(address)
+        historyIndex = history.count - 1
+    }
+
+    private func goBack() {
+        guard canGoBack else { return }
+        historyIndex -= 1
+        page.load(history[historyIndex])
+    }
+
+    private func goForward() {
+        guard canGoForward else { return }
+        historyIndex += 1
+        page.load(history[historyIndex])
+    }
+
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
@@ -92,10 +123,10 @@ struct InAppBrowser: View {
             .accessibilityLabel("用 Safari 打开")
         }
         ToolbarItemGroup(placement: .bottomBar) {
-            Button("后退", image: .inkBack) { page.goBack() }
-                .disabled(!page.canGoBack)
-            Button("前进", image: .inkNext) { page.goForward() }
-                .disabled(!page.canGoForward)
+            Button("后退", image: .inkBack) { goBack() }
+                .disabled(!canGoBack)
+            Button("前进", image: .inkNext) { goForward() }
+                .disabled(!canGoForward)
             Button("重新加载", image: .inkReloadPage) { page.reload() }
         }
     }
