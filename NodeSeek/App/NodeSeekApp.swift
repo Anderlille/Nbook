@@ -6,6 +6,7 @@ struct NodeSeekApp: App {
     @State private var account = makeAccount()
     @State private var pageRefresh = PageRefreshController()
     @State private var macToolbar = MacToolbarModel()
+    @State private var browser = InAppBrowserRouter.shared
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("appearance") private var appearance = AppAppearance.system
     #if targetEnvironment(macCatalyst)
@@ -31,6 +32,14 @@ struct NodeSeekApp: App {
                 .modifier(UITestDynamicTypeModifier())
                 .environment(account)
                 .environment(\.pageRefresh, pageRefresh)
+                // Web links stay in the app; anything that is not a page still goes to the system.
+                .environment(\.openURL, OpenURLAction { url in
+                    browser.open(url)
+                    return .handled
+                })
+                .sheet(item: Binding(get: { browser.request }, set: { if $0 == nil { browser.close() } })) { request in
+                    InAppBrowser(url: request.url)
+                }
                 .tint(.seekButtonIcon)
                 .preferredColorScheme(appearance.colorScheme)
                 .task { await account.refresh() }

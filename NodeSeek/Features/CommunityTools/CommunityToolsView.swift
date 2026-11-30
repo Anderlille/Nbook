@@ -23,16 +23,6 @@ struct CommunityToolsView: View {
                 .accessibilityIdentifier("community-row-mail")
                 .communityRowStyle()
 
-                NavigationLink(value: AppDestination.rulings(recordID: nil)) {
-                    SettingsRowContent(
-                        title: "管理记录",
-                        subtitle: "查看版务处理公示与单条记录详情",
-                        symbol: .inkRulings
-                    )
-                }
-                .accessibilityIdentifier("community-row-rulings")
-                .communityRowStyle()
-
                 invitationsEntry
                     .listRowInsets(CommunityMetrics.lastCommunityRowInsets)
             } header: {

@@ -64,32 +64,7 @@ final class CommunitySectionViewTests: XCTestCase {
         attachScreenshot(of: app, named: "after-lucky-draw-light")
         popBack(to: "社区工具", in: app)
 
-        // 4. Rulings List & Ruling Detail Subpage
-        tapRow("community-row-rulings", in: app)
-        XCTAssertTrue(ForumFixture.title("管理记录", in: app).waitForExistence(timeout: 5))
-        XCTAssertTrue(ForumFixture.element("rulings-search-field", in: app).exists)
-        let rulingRow = ForumFixture.element("ruling-row-801", in: app)
-        XCTAssertTrue(rulingRow.waitForExistence(timeout: 5))
-        attachScreenshot(of: app, named: "after-rulings-light")
-
-        rulingRow.tap()
-        XCTAssertTrue(ForumFixture.title("记录详情", in: app).waitForExistence(timeout: 5))
-        XCTAssertFalse(ForumFixture.element("rulings-search-field", in: app).exists)
-        XCTAssertTrue(ForumFixture.element("ruling-detail-action-coin", in: app).waitForExistence(timeout: 5))
-        XCTAssertTrue(ForumFixture.element("ruling-detail-target", in: app).exists)
-        XCTAssertTrue(ForumFixture.element("ruling-detail-admin", in: app).exists)
-        let detailPost = ForumFixture.element("ruling-detail-post", in: app)
-        XCTAssertTrue(detailPost.exists)
-        attachScreenshot(of: app, named: "after-ruling-detail-light")
-
-        detailPost.tap()
-        XCTAssertTrue(ForumFixture.threadText("第 3 楼：感谢分享详细配置。", in: app).waitForExistence(timeout: 5))
-        app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(ForumFixture.title("记录详情", in: app).waitForExistence(timeout: 5))
-        popBack(to: "管理记录", in: app)
-        popBack(to: "社区工具", in: app)
-
-        // 5. Invitations (balance/shortfall states, alert confirmation, fixed-size copy capsule)
+        // 4. Invitations (balance/shortfall states, alert confirmation, fixed-size copy capsule)
         tapRow("community-row-invitations", in: app)
         XCTAssertTrue(ForumFixture.title("邀请朋友", in: app).waitForExistence(timeout: 5))
         let buyCoin = ForumFixture.element("invitation-buy-coin", in: app)

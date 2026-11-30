@@ -44,7 +44,7 @@ struct AccountView: View {
                 } header: { SeekSectionTitle(title: "鸡腿与星尘") }
                 .listRowBackground(Color.seekCard)
                 Section {
-                    AccountNavigationRow(title: "账号设置", symbol: .inkSettings, destination: .settings)
+                    NavigationLink(value: AppDestination.rulings(recordID: nil)) { SeekRowLabel(title: "管理记录", symbol: .inkRulings) }
                     NavigationLink(value: AppDestination.invitations(userID: user.id)) { SeekRowLabel(title: "邀请朋友", symbol: .inkInvite) }
                 }
             } else if !account.hasLoaded {
@@ -106,6 +106,19 @@ struct AccountView: View {
         .seekGroupedList()
         .navigationTitle("我的")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink(value: AccountDestination.settings) {
+                    Image(.inkSettings)
+                        .font(.headline.weight(.semibold))
+                        .frame(width: 34, height: 34)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Color.seekButtonIcon)
+                .glassEffect(.regular.interactive(), in: .circle)
+                .accessibilityLabel("账号设置")
+            }
+        }
         .refreshable { await account.refresh(force: true) }
         .menuRefreshable { await account.refresh(force: true) }
         .task { await account.refresh() }

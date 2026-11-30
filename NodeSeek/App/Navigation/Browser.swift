@@ -1,7 +1,7 @@
 import NodeSeekClient
 import SwiftUI
 
-/// Opens pages in the reader's own browser, never inside the app.
+/// Opens web pages in the app's own browser, so a link never takes the reader out of the app.
 ///
 /// `openURL` won't do for the site's own pages: inside a forum stack it shows a forum link as a native page.
 @MainActor
@@ -15,6 +15,6 @@ enum Browser {
             return
         }
         #endif
-        UIApplication.shared.open(url)
+        InAppBrowserRouter.shared.open(url)
     }
 }
