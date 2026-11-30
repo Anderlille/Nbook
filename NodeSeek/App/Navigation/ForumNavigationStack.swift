@@ -50,12 +50,9 @@ struct ForumNavigationStack<Content: View>: View {
                 .navigationDestination(for: AppDestination.self, destination: destination)
                 .navigationDestination(for: AccountDestination.self, destination: accountDestination)
                 .navigationDestination(for: PostSummary.self) { post in
-                    if keepsTabBarVisible {
-                        ThreadView(post: post)
-                    } else {
-                        ThreadView(post: post, usesZoomTransition: true)
-                            .navigationTransition(.zoom(sourceID: post.id, in: postTransition))
-                    }
+                    // No zoom transition: iOS pairs it with a swipe-back that starts anywhere on
+                    // the page and cannot be turned off, so only the edge gesture remains.
+                    ThreadView(post: post)
                 }
                 .navigationDestination(for:AccountPost.self) { ThreadView(post:$0.summary,initialPage:$0.page,initialFloor:$0.floor) }
                 .navigationDestination(for:ForumLinkDestination.self) { destination in
