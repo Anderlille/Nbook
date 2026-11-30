@@ -84,8 +84,8 @@ struct PageSwipe: UIGestureRecognizerRepresentable {
 
         /// The band never grows past a thumb's reach, whatever the screen width.
         private func bandLimit(_ view: UIView?) -> CGFloat {
-            guard let view, view.bounds.width > 0 else { return 48 }
-            return min(view.bounds.width * leadingBandFraction, 48)
+            guard let view, view.bounds.width > 0 else { return 32 }
+            return min(view.bounds.width * leadingBandFraction, 32)
         }
 
         func recordStart(_ recognizer: UIPanGestureRecognizer) {
