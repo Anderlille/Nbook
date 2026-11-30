@@ -57,6 +57,8 @@ struct ThreadView: View {
     @State private var reactionToPrepare: (commentID: Int, reaction: CommentReaction)?
     @State private var pendingReaction: PendingReaction?
     @State private var showsReactionConfirmation = false
+    /// Fresh copy fetched in the background, offered as a pill instead of replacing the list.
+    @State private var pendingDetail: PostDetail?
     @State private var actionError: String?
     @State private var showsActionError = false
     @State private var gallery: ImageGallery?
@@ -305,6 +307,17 @@ struct ThreadView: View {
         }
         .task(id: "\(post.id)|\(showsBlocked)|\(page)|\(refreshID)|\(account.revision)") { await load() }
         .menuRefreshable { await load(force: true) }
+        .overlay(alignment: .bottom) { newCommentsPill }
+        .onChange(of: page) { pendingDetail = nil }
+        .task(id: post.id) {
+            // The site pushes new comments; without a socket the closest we get is a quiet poll
+            // that only reports the count, so the list never re-anchors under the reader's finger.
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(6))
+                guard !Task.isCancelled, !isLoading, error == nil, !isWritingReply else { continue }
+                await lookForNewComments()
+            }
+        }
         .task(id: requestedCommentPage) {
             if let requestedCommentPage { await loadCommentPage(requestedCommentPage) }
         }
@@ -506,6 +519,41 @@ struct ThreadView: View {
             let result = await opened.includingComments(commentIDs, at: index, openedFrom: comment, from: pages)
             guard !Task.isCancelled, loadedKey == key, account.revision == revision, threadKind == kind else { return }
             gallery = result
+        }
+    }
+
+    @ViewBuilder
+    private var newCommentsPill: some View {
+        if let pendingDetail, let current = detail, pendingDetail.comments.count > current.comments.count {
+            Button {
+                setDetail(pendingDetail)
+                self.pendingDetail = nil
+            } label: {
+                Text("\(pendingDetail.comments.count - current.comments.count) 条新回复")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.seekOnInk)
+                    .padding(.horizontal, 16)
+                    .frame(minHeight: 36)
+                    .background(Color.seekGreen, in: .capsule)
+            }
+            .buttonStyle(.plain)
+            .padding(.bottom, 84)
+            .accessibilityLabel("查看新回复")
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+
+    /// Fetches a fresh copy without touching the visible list, so scrolling stays put.
+    private func lookForNewComments() async {
+        guard let current = detail else { return }
+        do {
+            let fresh = try await account.website.thread(id: post.id, page: page, includeBlocked: showsBlocked,
+                                                         force: true, summary: post)
+            guard !Task.isCancelled, fresh.comments.count > current.comments.count else { return }
+            pendingDetail = fresh
+        } catch is CancellationError {
+        } catch {
+            // A failed background check is silent: the reader can still pull to refresh.
         }
     }
 
