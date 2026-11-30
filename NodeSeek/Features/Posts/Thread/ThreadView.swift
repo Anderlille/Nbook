@@ -313,7 +313,7 @@ struct ThreadView: View {
             // The site pushes new comments; without a socket the closest we get is a quiet poll
             // that only reports the count, so the list never re-anchors under the reader's finger.
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(6))
+                try? await Task.sleep(for: .seconds(3))
                 guard !Task.isCancelled, !isLoading, error == nil, !isWritingReply else { continue }
                 await lookForNewComments()
             }
