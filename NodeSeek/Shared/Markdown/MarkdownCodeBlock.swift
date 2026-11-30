@@ -25,7 +25,7 @@ struct MarkdownCodeBlock: View {
                 line(.system(size: 6, design: .monospaced))
             }
         }
-        .padding(14)
+        .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(isTerminal ? Color(white: 0.1) : Color.seekTray.opacity(0.65), in: .rect(cornerRadius: 12))
     }
