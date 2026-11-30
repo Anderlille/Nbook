@@ -165,7 +165,6 @@ struct FeedView: View {
     }
 
     @ViewBuilder private var searchOptions: some View {
-        NavigationLink(value: AppDestination.memberSearch) { Label("搜索用户", image: .inkFindMember) }
         if let url = googleURL { Link("在 Google 搜索", destination: url) }
     }
 
