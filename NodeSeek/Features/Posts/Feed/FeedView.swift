@@ -411,7 +411,9 @@ struct FeedView: View {
             .foregroundStyle(.secondary)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 26)
-            .background(Color.seekTray.opacity(0.6), in: .capsule)
+            // Opaque on purpose: a translucent capsule re-blends with whatever sits behind it
+            // while the list re-lays out after a refresh, which showed up as a one-frame bounce.
+            .background(Color.seekTray, in: .capsule)
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
