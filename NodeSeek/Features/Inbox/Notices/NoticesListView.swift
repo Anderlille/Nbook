@@ -15,6 +15,7 @@ struct NoticesListView: View {
     @State private var isUpdating = false
     @State private var loadErrors: [NoticeKind: LoadFailure] = [:]
     @State private var updateError: LoadFailure?
+    @State private var inFlight: Task<Void, Never>?
 
     var body: some View {
         let items = activity
@@ -89,7 +90,19 @@ struct NoticesListView: View {
     }
 
     private func load(force: Bool = false) async {
-        guard !isLoading else { return }
+        // A background poll may already be running. Join it instead of returning at once: a pull
+        // that finished in two frames retracted the refresh control mid-gesture and read as a hitch.
+        if let inFlight {
+            await inFlight.value
+            return
+        }
+        let task = Task { @MainActor in await performLoad(force: force) }
+        inFlight = task
+        await task.value
+        inFlight = nil
+    }
+
+    private func performLoad(force: Bool) async {
         isLoading = true
         defer { isLoading = false }
         updateError = nil
