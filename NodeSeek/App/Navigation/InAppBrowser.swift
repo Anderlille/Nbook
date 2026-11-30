@@ -42,42 +42,61 @@ struct InAppBrowser: View {
 
     var body: some View {
         NavigationStack {
-            WebView(page)
-                .background(Color.seekCanvas)
-                .overlay(alignment: .top) {
-                    if page.isLoading { ProgressView(value: page.estimatedProgress).tint(.seekGreen) }
-                }
-                .navigationTitle(page.url?.host() ?? url.host() ?? "网页")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("关闭") { dismiss() }
-                    }
-                    ToolbarItem(placement: .primaryAction) {
-                        Button("用 Safari 打开", image: .inkOpenExternal) {
-                            UIApplication.shared.open(page.url ?? url)
-                        }
-                        .accessibilityLabel("用 Safari 打开")
-                    }
-                    ToolbarItemGroup(placement: .bottomBar) {
-                        Button("后退", image: .inkBack) { page.goBack() }
-                            .disabled(!page.canGoBack)
-                            .accessibilityLabel("后退")
-                        Spacer()
-                        Button("前进", image: .inkNext) { page.goForward() }
-                            .disabled(!page.canGoForward)
-                            .accessibilityLabel("前进")
-                        Spacer()
-                        Button("重新加载", image: .inkReloadPage) { page.reload() }
-                            .accessibilityLabel("重新加载")
-                    }
-                }
-                .task { page.load(url) }
+            browser
         }
         .onDisappear {
             // Nothing survives a throwaway visit, so the next link starts from a clean slate.
             guard !url.belongsToNodeSeek else { return }
             Task { await SitePage.clearThrowawayStore() }
+        }
+    }
+
+    private var browser: some View {
+        WebView(page)
+            .background(Color.seekCanvas)
+            .overlay(alignment: .top) { progress }
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { toolbarContent }
+            .task { page.load(url) }
+    }
+
+    @ViewBuilder
+    private var progress: some View {
+        if page.isLoading {
+            ProgressView(value: page.estimatedProgress)
+                .tint(.seekGreen)
+        }
+    }
+
+    private var title: String {
+        page.url?.host() ?? url.host() ?? "网页"
+    }
+
+    private var currentURL: URL {
+        page.url ?? url
+    }
+
+    @ToolbarContentBuilder
+    private var toolbarContent: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("关闭") { dismiss() }
+        }
+        ToolbarItem(placement: .primaryAction) {
+            Button {
+                UIApplication.shared.open(currentURL)
+            } label: {
+                Label("用 Safari 打开", image: .inkOpenExternal)
+                    .labelStyle(.iconOnly)
+            }
+            .accessibilityLabel("用 Safari 打开")
+        }
+        ToolbarItemGroup(placement: .bottomBar) {
+            Button("后退", image: .inkBack) { page.goBack() }
+                .disabled(!page.canGoBack)
+            Button("前进", image: .inkNext) { page.goForward() }
+                .disabled(!page.canGoForward)
+            Button("重新加载", image: .inkReloadPage) { page.reload() }
         }
     }
 }
