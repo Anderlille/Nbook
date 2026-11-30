@@ -24,7 +24,7 @@ public final class SiteDataStore {
         }
         for cookie in existing where cookie.domain.lowercased().contains("nodeseek.com") {
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                store.deleteCookie(cookie) { continuation.resume() }
+                store.delete(cookie) { continuation.resume() }
             }
         }
         for cookie in cookies {
@@ -43,7 +43,7 @@ public final class SiteDataStore {
         }
         for cookie in cookies where cookie.domain.lowercased().contains("nodeseek.com") {
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                store.deleteCookie(cookie) { continuation.resume() }
+                store.delete(cookie) { continuation.resume() }
             }
         }
     }
