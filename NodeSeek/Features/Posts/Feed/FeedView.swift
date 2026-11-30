@@ -74,7 +74,11 @@ struct FeedView: View {
         _query = State(initialValue:initialQuery); _submittedQuery = State(initialValue:initialQuery)
     }
 
-    private var requestKey: String { "\(showsBlocked)|\(category)|\(sort.rawValue)|\(submittedQuery)|\(refreshID)|\(account.revision)" }
+    private var requestKey: String {
+        // The search's own board belongs in the key, otherwise picking one leaves the old results
+        // on screen until the reader refreshes by hand.
+        "\(showsBlocked)|\(category)|\(searchCategory)|\(sort.rawValue)|\(submittedQuery)|\(refreshID)|\(account.revision)"
+    }
     private var feedKind: String { showsBlocked ? "feed-including-blocked" : "feed" }
     private var firstPageKey: SiteRequestKey {
         account.website.feedKey(route(page: 1), includeBlocked: showsBlocked, viewerID: account.user?.id)
