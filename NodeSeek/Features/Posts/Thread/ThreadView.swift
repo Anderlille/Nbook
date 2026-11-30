@@ -175,6 +175,11 @@ struct ThreadView: View {
             .frame(maxWidth: SeekLayout.readableWidth).frame(maxWidth: .infinity)
             .padding(.horizontal, SeekLayout.gutter).padding(.vertical, 12)
         }
+        // The zoom transition's own swipe-back only commits after a long drag, so the page keeps
+        // its own recogniser for a reliable back from anywhere.
+        .gesture(PageSwipe(direction: .right, threshold: 48) { completed in
+            if completed { dismiss() }
+        })
         .gesture(PageSwipe(direction: .left, isEnabled: authorID != nil && !isWritingReply) { completed in
             if completed, let authorID { openMember(.profile(authorID)) }
         })
