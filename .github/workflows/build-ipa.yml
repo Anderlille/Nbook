@@ -90,9 +90,12 @@ jobs:
         env:
           SDK_VERSION: ${{ steps.xcode.outputs.sdk }}
         run: |
-          set -euo pipefail
-          TARGET="$(grep -m1 'IPHONEOS_DEPLOYMENT_TARGET' NodeSeek.xcodeproj/project.pbxproj | sed 's/[^0-9.]//g')"
-          echo "工程最低要求 iOS $TARGET，runner 的 SDK 是 $SDK_VERSION"
+          set -uo pipefail
+          # 预检而已：读不到版本就跳过，绝不因为这一步中断构建。
+          TARGET="$(grep -m1 'IPHONEOS_DEPLOYMENT_TARGET' NodeSeek.xcodeproj/project.pbxproj 2>/dev/null | sed 's/[^0-9.]//g' || true)"
+          TARGET="${TARGET:-26.0}"
+          SDK_VERSION="${SDK_VERSION:-}"
+          echo "工程最低要求 iOS ${TARGET}，runner 的 SDK 是 ${SDK_VERSION:-未知}"
 
           python3 - "$TARGET" "$SDK_VERSION" <<'PY'
           import sys
@@ -105,9 +108,12 @@ jobs:
               # 补齐到三段，避免 26 和 26.0 比出大小
               return parts + (0,) * (3 - len(parts)) if len(parts) < 3 else parts
 
-          target, sdk = parse(sys.argv[1]), parse(sys.argv[2])
-          if sdk is None:
+          if not sys.argv[2].strip():
               print("::warning::没能读到 SDK 版本，继续尝试编译。")
+              raise SystemExit(0)
+          target, sdk = parse(sys.argv[1]), parse(sys.argv[2])
+          if sdk is None or target is None:
+              print("::warning::版本号解析失败，继续尝试编译。")
               raise SystemExit(0)
           if sdk < target:
               print(f"::error::runner 的 iOS SDK {sys.argv[2]} 低于工程要求的 {sys.argv[1]}，无法编译。请把 xcode_path 指向更新的 Xcode，或改用更新的 runner 镜像。")
@@ -159,7 +165,7 @@ jobs:
           # 未签名的 app 里可能残留空的 _CodeSignature，删掉避免签名工具误判
           rm -rf Payload/*.app/_CodeSignature
 
-          NAME="iNod-${VERSION}-unsigned.ipa"
+          NAME="Nbook-${VERSION}-unsigned.ipa"
           rm -f "$NAME"
           zip -qry "$NAME" Payload
           rm -rf Payload
@@ -172,7 +178,7 @@ jobs:
       - name: Upload the IPA
         uses: actions/upload-artifact@v4
         with:
-          name: iNod-${{ steps.package.outputs.version }}-unsigned
+          name: Nbook-${{ steps.package.outputs.version }}-unsigned
           path: ${{ steps.package.outputs.name }}
           if-no-files-found: error
           retention-days: 30
