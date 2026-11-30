@@ -136,13 +136,27 @@ public actor ForumImageLoader {
         do {
             return try await fetch(request, session: session)
         } catch {
-            // Some hosts reject a foreign referer; try once more with none before giving up.
+            // Hotlink protection rejects a foreign referer. Try without one, then posing as the
+            // image's own host, which most such rules allow.
             var bare = URLRequest(url: url)
             bare.cachePolicy = cachePolicy
             bare.timeoutInterval = 25
-            return try await fetch(bare, session: session)
+            do {
+                return try await fetch(bare, session: session)
+            } catch {
+                var sameHost = URLRequest(url: url)
+                sameHost.cachePolicy = cachePolicy
+                sameHost.timeoutInterval = 25
+                if let host = url.host() {
+                    sameHost.setValue("https://\(host)/", forHTTPHeaderField: "Referer")
+                }
+                sameHost.setValue(Self.browserUserAgent, forHTTPHeaderField: "User-Agent")
+                return try await fetch(sameHost, session: session)
+            }
         }
     }
+
+    static let browserUserAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
 
     private static func fetch(_ request: URLRequest, session: URLSession) async throws -> Data {
         let (data, response) = try await session.data(for: request)
