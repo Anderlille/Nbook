@@ -57,7 +57,7 @@ struct ImageViewerActions: View {
                 let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
                 try Task.checkCancellation()
                 guard status == .authorized || status == .limited else {
-                    errorMessage = "请在系统设置中允许 iNod 添加照片，再试一次。"
+                    errorMessage = "请在系统设置中允许 Nbook 添加照片，再试一次。"
                     return
                 }
                 try await PHPhotoLibrary.shared().performChanges { @Sendable in

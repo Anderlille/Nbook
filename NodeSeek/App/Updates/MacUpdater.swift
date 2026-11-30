@@ -15,8 +15,8 @@ final class MacUpdater {
 
         var title: String {
             switch self {
-            case .available(let release): "iNod \(release.version) 可更新"
-            case .ready(let version): "iNod \(version) 已下载"
+            case .available(let release): "Nbook \(release.version) 可更新"
+            case .ready(let version): "Nbook \(version) 已下载"
             case .current: "已是最新版本"
             case .checkFailed: "未能检查更新"
             case .downloadFailed: "未能准备更新"

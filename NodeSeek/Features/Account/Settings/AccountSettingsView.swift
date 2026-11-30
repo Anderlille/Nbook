@@ -114,7 +114,7 @@ struct AccountSettingsView: View {
                         VStack(alignment: .leading, spacing: AccountSettingsMetrics.rowLineSpacing) {
                             Text("显示模式")
                                 .foregroundStyle(Color.seekInk)
-                            Text("仅作用于 iNod 客户端界面")
+                            Text("仅作用于 Nbook 客户端界面")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }

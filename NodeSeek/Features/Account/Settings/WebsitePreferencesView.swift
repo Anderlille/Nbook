@@ -67,7 +67,7 @@ struct WebsitePreferencesView: View {
                 } header: {
                     SeekSectionTitle(title: "网页偏好")
                 } footer: {
-                    Text("这里修改的是浏览器中 NodeSeek 官网的外观；iNod 客户端的浅色与深色模式在上一页设置。")
+                    Text("这里修改的是浏览器中 NodeSeek 官网的外观；Nbook 客户端的浅色与深色模式在上一页设置。")
                 }
 
                 if data.canCustomizeStyle {

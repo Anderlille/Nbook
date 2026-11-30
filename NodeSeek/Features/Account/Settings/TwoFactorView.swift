@@ -116,7 +116,7 @@ struct TwoFactorView: View {
                     } header: {
                         SeekSectionTitle(title: "保存到验证器", detail: "仅显示一次")
                     } footer: {
-                        Text("请先在验证器中保存密钥并确认能生成验证码。关闭此页面后，iNod 不会保留密钥。")
+                        Text("请先在验证器中保存密钥并确认能生成验证码。关闭此页面后，Nbook 不会保留密钥。")
                     }
                 }
 
