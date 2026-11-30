@@ -88,6 +88,9 @@ private struct ForumImageBody: View {
             .resizable()
             .scaledToFit()
             .frame(maxWidth: .infinity)
+            // A benchmark screenshot can be several screens tall; cap it so one image never
+            // swallows the whole page.
+            .frame(maxHeight: 640)
     }
 }
 
