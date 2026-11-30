@@ -72,6 +72,7 @@ struct AttendanceView: View {
 
                 Section {
                     Toggle("自动签到", isOn: $autoSignIn)
+                        .tint(Color.seekGreen)
                     if autoSignIn {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("签到方式").font(.subheadline)
