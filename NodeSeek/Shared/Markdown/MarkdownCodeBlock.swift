@@ -1,38 +1,53 @@
 import NodeSeekCore
 import SwiftUI
 
+/// A fenced block, drawn the way the site draws it: it shrinks its type until the widest line fits
+/// the column, and only scrolls sideways when even the smallest size is too wide.
 struct MarkdownCodeBlock: View {
-    private let content: AttributedString
+    private let runs: [ANSIRun]
     private let isTerminal: Bool
 
     init(text: String) {
         isTerminal = text.contains("\u{1B}")
+        runs = ANSIText.parse(text)
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            line(.caption)
+            line(.caption2)
+            line(.system(size: 9, design: .monospaced))
+            ScrollView(.horizontal) {
+                line(.system(size: 9, design: .monospaced))
+            }
+            .scrollIndicators(.hidden)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(isTerminal ? Color(white: 0.1) : Color.seekTray.opacity(0.65), in: .rect(cornerRadius: 12))
+    }
+
+    private func line(_ font: Font) -> some View {
+        Text(attributed(font))
+            .foregroundStyle(isTerminal ? Color(white: 0.9) : .primary)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: true, vertical: true)
+    }
+
+    private func attributed(_ font: Font) -> AttributedString {
         var content = AttributedString()
-        for run in ANSIText.parse(text) {
+        for run in runs {
             var part = AttributedString(run.text)
-            var font = Font.system(.footnote, design: .monospaced)
-            if run.style.bold { font = font.bold() }
-            if run.style.italic { font = font.italic() }
-            part.font = font
+            var runFont = font
+            if run.style.bold { runFont = runFont.bold() }
+            if run.style.italic { runFont = runFont.italic() }
+            part.font = runFont
             if let color = run.style.foreground { part.foregroundColor = Self.color(color) }
             if let color = run.style.background { part.backgroundColor = Self.color(color) }
             if run.style.underlined { part.underlineStyle = .single }
             content.append(part)
         }
-        self.content = content
-    }
-
-    var body: some View {
-        ScrollView(.horizontal) {
-            Text(content)
-                .foregroundStyle(isTerminal ? Color(white: 0.9) : .primary)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: true, vertical: true)
-                .padding(14)
-        }
-        .contentMargins(.horizontal, 0, for: .scrollContent)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isTerminal ? Color(white: 0.1) : Color.seekTray.opacity(0.65), in: .rect(cornerRadius: 12))
+        return content
     }
 
     private static func color(_ color: ANSIColor) -> Color {
