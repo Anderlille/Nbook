@@ -46,6 +46,31 @@ public final class SiteDataStore {
 
     public var needsWebsite: Bool { reader.needsWebsite }
 
+    /// Per-member records behind the level badge, kept so scrolling a thread does not re-ask
+    /// for the same people.
+    private var userInfoCache: [Int: (info: UserInfo?, expiresAt: Date)] = [:]
+    private var userInfoTasks: [Int: Task<UserInfo?, Never>] = [:]
+
+    /// The site's own record for a member, or nil when it cannot be read.
+    ///
+    /// The thread payload carries no level, so the badge asks here. One request per member per
+    /// ten minutes; a member that cannot be read is remembered for a minute.
+    public func userInfo(id: Int) async -> UserInfo? {
+        if let cached = userInfoCache[id], cached.expiresAt > .now { return cached.info }
+        if let task = userInfoTasks[id] { return await task.value }
+
+        let task = Task<UserInfo?, Never> { @MainActor [weak self] in
+            guard let self else { return nil }
+            defer { self.userInfoTasks[id] = nil }
+            let response: UserInfoResponse? = try? await self.reader.json(path: "/api/account/getInfo/\(id)")
+            let info = response?.detail
+            self.userInfoCache[id] = (info: info, expiresAt: .now.addingTimeInterval(info == nil ? 60 : 600))
+            return info
+        }
+        userInfoTasks[id] = task
+        return await task.value
+    }
+
     func bootstrap(force: Bool = false) async throws -> AuthenticationSnapshot {
         if let bootstrapTask { return try await bootstrapTask.task.value }
         if !force, let snapshot, let bootstrapDate, Date.now.timeIntervalSince(bootstrapDate) < 60 { return snapshot }

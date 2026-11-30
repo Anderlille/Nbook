@@ -1,3 +1,4 @@
+import NodeSeekClient
 import NodeSeekCore
 import SwiftUI
 
@@ -8,6 +9,8 @@ import SwiftUI
 struct UserBadges: View {
     let user: ForumUser
     var showsLevel = true
+    @Environment(AccountSession.self) private var account
+    @State private var fetchedLevel: Int?
 
     private struct Badge: Identifiable {
         let id: String
@@ -15,9 +18,11 @@ struct UserBadges: View {
         let tint: Color
     }
 
+    private var level: Int? { user.level ?? fetchedLevel }
+
     private var badges: [Badge] {
         var result: [Badge] = []
-        if showsLevel, let level = user.level {
+        if showsLevel, let level {
             result.append(Badge(id: "level", title: "Lv \(level)", tint: .seekGreen))
         }
         // The site's own label for this poster, e.g. 楼主. The reply header already draws that
@@ -36,14 +41,21 @@ struct UserBadges: View {
     }
 
     var body: some View {
-        if !badges.isEmpty {
-            HStack(spacing: 4) {
-                ForEach(badges) { badge in
-                    CommentBadge(title: badge.title, tint: badge.tint)
-                }
+        HStack(spacing: 4) {
+            ForEach(badges) { badge in
+                CommentBadge(title: badge.title, tint: badge.tint)
             }
-            .fixedSize()
         }
+        .fixedSize()
+        // The thread payload carries no level, so it is read once per member on screen.
+        .task(id: user.uid) { await loadLevel() }
+    }
+
+    private func loadLevel() async {
+        guard showsLevel, user.level == nil, account.isLoggedIn else { return }
+        // A recycled row must not keep showing the previous member's level while the next loads.
+        fetchedLevel = nil
+        fetchedLevel = await account.website.userInfo(id: user.uid)?.rank
     }
 
     /// The site usually sends a label; a bare slug is translated when it is a known one.
