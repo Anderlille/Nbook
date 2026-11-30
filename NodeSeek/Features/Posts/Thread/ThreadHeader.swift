@@ -47,6 +47,7 @@ struct ThreadHeader: View {
         let label = HStack(spacing: 8) {
             AvatarView(name: authorName, url: opPoster?.avatarURL ?? post.avatarURL, size: 32)
             Text(authorName).font(.subheadline.weight(.semibold)).foregroundStyle(Color.seekInk).lineLimit(1)
+            CommentBadge(title: "楼主", tint: .seekGreen)
             if let opPoster {
                 UserBadges(user: opPoster)
             }

@@ -58,6 +58,8 @@ struct UserBadges: View {
         "dev": "开发者",
         "middleman": "中介",
         "trader": "中介",
+        "blogger": "博主",
+        "blog": "博主",
         "sponsor": "赞助",
     ]
 
