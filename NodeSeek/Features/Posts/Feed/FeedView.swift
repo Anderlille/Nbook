@@ -548,6 +548,44 @@ struct FeedView: View {
         return .search(query: submittedQuery, category: category, sort: sort, page: page)
     }
 
+    /// The words a search looks up. More than one means the page comes from intersecting lookups.
+    private var searchTerms: [String] {
+        guard isSearch || !submittedQuery.isEmpty else { return [] }
+        return SearchQuery.terms(submittedQuery)
+    }
+
+    /// One page of results. A query of several words is looked up word by word and intersected,
+    /// because the site matches whatever is in `q` as a single string.
+    private func fetchPage(terms: [String], page requestedPage: Int, force: Bool) async throws
+        -> (posts: [PostSummary], pinnedPosts: [PostSummary], hasNextPage: Bool) {
+        guard terms.count > 1 else {
+            let result = try await account.website.feed(route(page: requestedPage), includeBlocked: showsBlocked, force: force)
+            return (result.posts, result.pinnedPosts, result.hasNextPage)
+        }
+        var common: [PostSummary]?
+        var pinned: [PostSummary] = []
+        var hasNext = true
+        for term in terms {
+            try Task.checkCancellation()
+            let result = try await account.website.feed(.search(query: term, category: category, sort: sort, page: requestedPage),
+                                                        includeBlocked: showsBlocked, force: force)
+            if pinned.isEmpty { pinned = result.pinnedPosts }
+            hasNext = hasNext && result.hasNextPage
+            let ids = Set(result.posts.map(\.id))
+            if let current = common {
+                common = current.filter { ids.contains($0.id) }
+            } else {
+                common = result.posts
+            }
+            if common?.isEmpty == true {
+                // Nothing further can survive the intersection, so stop asking the site.
+                hasNext = false
+                break
+            }
+        }
+        return (common ?? [], pinned, hasNext)
+    }
+
     private func load(reset: Bool, force: Bool = false) async {
         let key = firstPageKey
         let request = requestKey
@@ -575,7 +613,7 @@ struct FeedView: View {
             return
         }
         let requestedPage = reset ? 1 : page + 1
-        let route = route(page: requestedPage)
+        let terms = searchTerms
         loadedRefreshID = refreshID
         if reset {
             if loadedKey != key { posts = []; pinnedPosts = []; hasNextPage = false; page = 1 }
@@ -589,7 +627,7 @@ struct FeedView: View {
         error = nil
         let sessionRevision = account.revision
         do {
-            let result = try await account.website.feed(route,includeBlocked:showsBlocked,force:force)
+            let result = try await fetchPage(terms: terms, page: requestedPage, force: force)
             try Task.checkCancellation()
             guard loadID == operation, requestKey == request else { return }
             account.synchronizeAfterRequest(expectedRevision: sessionRevision)
