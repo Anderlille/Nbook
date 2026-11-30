@@ -53,8 +53,8 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
             let start = Date()
             await reload()
             let elapsed = Date().timeIntervalSince(start)
-            if elapsed < 0.5 {
-                try? await Task.sleep(for: .milliseconds(Int((0.5 - elapsed) * 1000)))
+            if elapsed < 0.35 {
+                try? await Task.sleep(for: .milliseconds(Int((0.35 - elapsed) * 1000)))
             }
         }
         .background {
