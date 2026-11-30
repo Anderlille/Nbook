@@ -90,9 +90,13 @@ struct ForumNavigationStack<Content: View>: View {
         .environment(\.openURL,OpenURLAction { url in
             switch ForumLink.parse(url.absoluteString) {
             case .native(let destination): activePath.wrappedValue.append(destination); return .handled
-            // A page the app has no screen for opens in the reader's browser.
-            case .website(let url): return .systemAction(url)
-            case nil: return .systemAction
+            // A page the app has no screen for still opens inside the app.
+            case .website(let url):
+                InAppBrowserRouter.shared.open(url)
+                return .handled
+            case nil:
+                InAppBrowserRouter.shared.open(url)
+                return .handled
             }
         })
         .onChange(of: account.user?.id) { previous, current in

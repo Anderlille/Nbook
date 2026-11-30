@@ -178,9 +178,11 @@ struct CommunityRootView: View {
                 push(destination)
                 return .handled
             case .website(let url):
-                return .systemAction(url)
+                InAppBrowserRouter.shared.open(url)
+                return .handled
             case nil:
-                return .systemAction
+                InAppBrowserRouter.shared.open(url)
+                return .handled
             }
         }
     }

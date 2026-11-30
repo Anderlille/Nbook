@@ -56,7 +56,7 @@ struct PageSwipe: UIGestureRecognizerRepresentable {
         case .changed:
             onMove?(distance)
         case .ended:
-            onEnd(distance >= threshold && distance > abs(translation.y) * 1.5)
+            onEnd(distance >= threshold && distance > abs(translation.y))
         case .cancelled:
             onEnd(false)
         default:
@@ -78,7 +78,7 @@ struct PageSwipe: UIGestureRecognizerRepresentable {
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
             guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return false }
             let velocity = pan.velocity(in: pan.view)
-            return direction.distance(velocity) > abs(velocity.y) * 1.5
+            return direction.distance(velocity) > abs(velocity.y)
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {

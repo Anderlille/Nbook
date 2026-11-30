@@ -27,8 +27,6 @@ struct FeedView: View {
     @State private var submittedQuery = ""
     /// Whether the search field looks through posts or members.
     @State private var searchScope: FeedSearchScope = .posts
-    /// A multi-word search that found nothing containing every word, so it fell back to any word.
-    @State private var isRelaxedSearch = false
     @State private var page = 1
     @State private var hasNextPage = false
     @State private var isLoading = true
@@ -260,15 +258,6 @@ struct FeedView: View {
                             }
                         }
                     }
-                    if isRelaxedSearch, !posts.isEmpty {
-                        Text("没有同时包含全部关键词的帖子，以下按命中的关键词数量排序")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 4)
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                    }
                     ForEach(matchesVisibility ? posts : []) { post in
                         postRow(post)
                     }
@@ -326,19 +315,13 @@ struct FeedView: View {
         .onScrollPhaseChange { _, phase in
             if phase == .interacting { foldSearchIfEmpty() }
         }
-        // Pulling past the top unfolds the pinned posts; the bar's tap stays as the explicit toggle.
-        .onScrollGeometryChange(for: CGFloat.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top
-        } action: { _, offset in
-            guard !showsPinnedPosts, !pinnedPosts.isEmpty, offset < -44 else { return }
-            withAnimation(.snappy(duration: 0.26)) { showsPinnedPosts = true }
-        }
+        // The pinned bar only unfolds when it is tapped; a pull-to-refresh must not open it.
         .onChange(of: pinnedPosts.map(\.id)) { _, _ in
             // A different board's pinned posts start folded again.
             showsPinnedPosts = false
         }
         .gesture(TapGesture().onEnded { foldSearchIfEmpty() },
-                 including: isSearchExpanded && !isSearch ? .all : .subviews)
+                 including: isSearchExpanded && !isSearch && !showsMemberResults ? .all : .subviews)
         .onAppear { isSearchFocused = false }
         .onDisappear {
             isSearchFocused = false
@@ -372,6 +355,9 @@ struct FeedView: View {
     /// The scope picker belongs to the search field, whether the field is the page's own or the
     /// one that unfolds over the feed.
     private var showsSearchScope: Bool { isSearch || isSearchExpanded || !submittedQuery.isEmpty }
+
+    /// Member rows are links; the fold-the-search tap must not swallow their taps.
+    private var showsMemberResults: Bool { searchScope == .users && !submittedQuery.isEmpty }
 
     /// Chooses whether the field above looks through posts or members.
     private var searchScopePicker: some View {
@@ -558,49 +544,12 @@ struct FeedView: View {
         return .search(query: submittedQuery, category: category, sort: sort, page: page)
     }
 
-    /// The words a search looks up. More than one means the page comes from intersecting lookups.
-    private var searchTerms: [String] {
-        guard isSearch || !submittedQuery.isEmpty else { return [] }
-        return SearchQuery.terms(submittedQuery)
-    }
-
-    /// One page of results. A query of several words is looked up word by word and intersected,
-    /// because the site matches whatever is in `q` as a single string.
-    private func fetchPage(terms: [String], page requestedPage: Int, force: Bool) async throws
-        -> (posts: [PostSummary], pinnedPosts: [PostSummary], hasNextPage: Bool, relaxed: Bool) {
-        guard terms.count > 1 else {
-            let result = try await account.website.feed(route(page: requestedPage), includeBlocked: showsBlocked, force: force)
-            return (result.posts, result.pinnedPosts, result.hasNextPage, false)
-        }
-        var pinned: [PostSummary] = []
-        var hasNext = true
-        var seen: [Int: (post: PostSummary, order: Int)] = [:]
-        var matches: [Int: Int] = [:]
-        var order = 0
-        for term in terms {
-            try Task.checkCancellation()
-            let result = try await account.website.feed(.search(query: term, category: category, sort: sort, page: requestedPage),
-                                                        includeBlocked: showsBlocked, force: force)
-            if pinned.isEmpty { pinned = result.pinnedPosts }
-            hasNext = hasNext && result.hasNextPage
-            for post in result.posts {
-                if seen[post.id] == nil {
-                    seen[post.id] = (post: post, order: order)
-                    order += 1
-                }
-                matches[post.id, default: 0] += 1
-            }
-        }
-        // Best matches first: posts that hit more words, then whatever came back first.
-        let ranked = seen.values.sorted { lhs, rhs in
-            let left = matches[lhs.post.id] ?? 0
-            let right = matches[rhs.post.id] ?? 0
-            return left == right ? lhs.order < rhs.order : left > right
-        }
-        let strict = ranked.filter { (matches[$0.post.id] ?? 0) >= terms.count }.map(\.post)
-        if !strict.isEmpty { return (strict, pinned, hasNext, false) }
-        // Nothing contains every word, so offer what matched any of them instead of an empty page.
-        return (ranked.map(\.post), pinned, false, true)
+    /// One page of results, straight from the site. Multi-word lookups used to fan out into
+    /// several requests, which the site answers with a rate-limit error, so it stays one call.
+    private func fetchPage(page requestedPage: Int, force: Bool) async throws
+        -> (posts: [PostSummary], pinnedPosts: [PostSummary], hasNextPage: Bool) {
+        let result = try await account.website.feed(route(page: requestedPage), includeBlocked: showsBlocked, force: force)
+        return (result.posts, result.pinnedPosts, result.hasNextPage)
     }
 
     private func load(reset: Bool, force: Bool = false) async {
@@ -630,7 +579,6 @@ struct FeedView: View {
             return
         }
         let requestedPage = reset ? 1 : page + 1
-        let terms = searchTerms
         loadedRefreshID = refreshID
         if reset {
             if loadedKey != key { posts = []; pinnedPosts = []; hasNextPage = false; page = 1 }
@@ -644,7 +592,7 @@ struct FeedView: View {
         error = nil
         let sessionRevision = account.revision
         do {
-            let result = try await fetchPage(terms: terms, page: requestedPage, force: force)
+            let result = try await fetchPage(page: requestedPage, force: force)
             try Task.checkCancellation()
             guard loadID == operation, requestKey == request else { return }
             account.synchronizeAfterRequest(expectedRevision: sessionRevision)
@@ -663,7 +611,6 @@ struct FeedView: View {
                 existingIDs.formUnion(posts.map(\.id))
                 posts += result.posts.filter { existingIDs.insert($0.id).inserted }
             }
-            if reset { isRelaxedSearch = result.relaxed }
             page = requestedPage
             // A page that adds nothing means the listing has run out, whatever the pager claims.
             hasNextPage = result.hasNextPage && !(result.posts.isEmpty && result.pinnedPosts.isEmpty)

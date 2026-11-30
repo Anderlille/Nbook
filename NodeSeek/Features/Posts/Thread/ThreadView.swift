@@ -57,6 +57,8 @@ struct ThreadView: View {
     @State private var reactionToPrepare: (commentID: Int, reaction: CommentReaction)?
     @State private var pendingReaction: PendingReaction?
     @State private var showsReactionConfirmation = false
+    /// How far the page has been dragged toward the right, so the swipe follows the finger.
+    @State private var backDrag: CGFloat = 0
     @State private var actionError: String?
     @State private var showsActionError = false
     @State private var gallery: ImageGallery?
@@ -175,13 +177,17 @@ struct ThreadView: View {
             .frame(maxWidth: SeekLayout.readableWidth).frame(maxWidth: .infinity)
             .padding(.horizontal, SeekLayout.gutter).padding(.vertical, 12)
         }
-        // Swiping right goes back from the left 40% of the page instead of the bare edge. The
-        // guard leaves the system's own edge swipe alone so a gesture never pops twice.
+        // Swiping right goes back from anywhere on the page. The guard leaves the system's own
+        // edge swipe alone so a gesture never pops twice.
         .gesture(PageSwipe(direction: .right,
                            isEnabled: canSwipeBack,
-                           threshold: 64,
+                           threshold: 48,
                            leadingEdgeGuard: 24,
-                           leadingBandFraction: 0.4) { completed in
+                           leadingBandFraction: 1,
+                           onMove: { distance in
+                               backDrag = max(0, distance)
+                           }) { completed in
+            withAnimation(.snappy(duration: 0.22)) { backDrag = 0 }
             if completed { dismiss() }
         })
         .gesture(PageSwipe(direction: .left, isEnabled: authorID != nil && !isWritingReply) { completed in
@@ -189,6 +195,8 @@ struct ThreadView: View {
         })
         .scrollDismissesKeyboard(.interactively)
         .scrollPosition($scrollPosition)
+        // Follows the finger while the back swipe is in flight.
+        .offset(x: backDrag)
         // An open reaction dock folds away once the reader scrolls or taps anywhere outside it.
         // Touch tracking is left out so a tap on the dock's own buttons isn't cancelled.
         .onScrollPhaseChange { _, phase in
