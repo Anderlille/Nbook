@@ -86,7 +86,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .relaxed: 16
         case .compact: 12
-        case .fine: 6
+        case .fine: 12
         case .dense: 16
         }
     }
