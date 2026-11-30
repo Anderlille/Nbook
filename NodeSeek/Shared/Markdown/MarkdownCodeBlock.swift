@@ -1,47 +1,56 @@
 import NodeSeekCore
 import SwiftUI
 
-/// A fenced block, drawn the way the site draws it: it shrinks its type until the widest line fits
-/// the column, and only scrolls sideways when even the smallest size is too wide.
+/// A fenced block, drawn the way the site draws it: the type shrinks until the widest line fits the
+/// column. The size is computed from the content instead of being guessed by `ViewThatFits`, which
+/// kept picking a size that did not actually fit and left the report cut off on the right.
 struct MarkdownCodeBlock: View {
     private let runs: [ANSIRun]
     private let isTerminal: Bool
+    /// Widest line measured in monospace columns; a CJK glyph counts as two.
+    private let columns: Int
+    @State private var width: CGFloat = 0
 
     init(text: String) {
         isTerminal = text.contains("\u{1B}")
         runs = ANSIText.parse(text)
+        columns = Self.widestLine(runs)
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            line(.caption)
-            line(.caption2)
-            line(.system(size: 9, design: .monospaced))
-            line(.system(size: 8, design: .monospaced))
-            line(.system(size: 7, design: .monospaced))
-            line(.system(size: 6, design: .monospaced))
-            // Only a block too wide even at 6pt scrolls sideways.
-            ScrollView(.horizontal) {
-                line(.system(size: 6, design: .monospaced))
-            }
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(isTerminal ? Color(white: 0.1) : Color.seekTray.opacity(0.65), in: .rect(cornerRadius: 12))
-    }
-
-    private func line(_ font: Font) -> some View {
-        Text(attributed(font))
+        Text(attributed(fontSize))
             .foregroundStyle(isTerminal ? Color(white: 0.9) : .primary)
             .textSelection(.enabled)
             .fixedSize(horizontal: true, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(widthReader)
+            .padding(10)
+            .background(isTerminal ? Color(white: 0.1) : Color.seekTray.opacity(0.65), in: .rect(cornerRadius: 12))
     }
 
-    private func attributed(_ font: Font) -> AttributedString {
+    private var widthReader: some View {
+        GeometryReader { proxy in
+            Color.clear
+                .onAppear { width = proxy.size.width }
+                .onChange(of: proxy.size.width) { _, new in width = new }
+        }
+    }
+
+    /// Monospaced glyphs advance by roughly 0.6 em, so the widest line divided into the available
+    /// width gives the largest size that still fits on one line.
+    private var fontSize: CGFloat {
+        guard width > 40, columns > 0 else { return 12 }
+        let usable = width - 20
+        let fitted = usable / (CGFloat(columns) * 0.62)
+        return min(12, max(5, fitted))
+    }
+
+    private func attributed(_ size: CGFloat) -> AttributedString {
+        let base = Font.system(size: size, design: .monospaced)
         var content = AttributedString()
         for run in runs {
             var part = AttributedString(run.text)
-            var runFont = font
+            var runFont = base
             if run.style.bold { runFont = runFont.bold() }
             if run.style.italic { runFont = runFont.italic() }
             part.font = runFont
@@ -51,6 +60,23 @@ struct MarkdownCodeBlock: View {
             content.append(part)
         }
         return content
+    }
+
+    /// The longest line in columns, counting a wide glyph as two.
+    private static func widestLine(_ runs: [ANSIRun]) -> Int {
+        var widest = 0
+        var current = 0
+        for run in runs {
+            for character in run.text {
+                if character == "\n" {
+                    widest = max(widest, current)
+                    current = 0
+                } else {
+                    current += character.unicodeScalars.first.map { $0.properties.isIdeographic } == true ? 2 : 1
+                }
+            }
+        }
+        return max(widest, current)
     }
 
     private static func color(_ color: ANSIColor) -> Color {
