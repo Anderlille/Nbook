@@ -23,6 +23,7 @@ struct ThreadView: View {
     @Environment(\.openMemberDestination) private var openMember
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("showsBlockedContent") private var showsBlocked = false
+    @AppStorage(DisplaySettings.density) private var density: ForumDensity = .relaxed
     @State private var pages: ThreadPages?
     private var detail: PostDetail? { pages?.detail }
     @State private var createdDate: Date?
@@ -97,7 +98,7 @@ struct ThreadView: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 12) {
+            LazyVStack(alignment: .leading, spacing: density.commentSpacing) {
                 VStack(alignment: .leading, spacing: 0) {
                     ThreadHeader(post: post, detail: detail, createdDate: createdDate, showsRank: accessError == nil || accessError == .signInRequired,
                                  showsAuthor: usesMacToolbar)

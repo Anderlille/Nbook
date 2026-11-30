@@ -131,6 +131,18 @@ struct AccountSettingsView: View {
                 .settingsRowStyle(alignSeparator: false)
 
                 NavigationLink {
+                    DisplaySettingsView()
+                } label: {
+                    SettingsRowContent(
+                        title: "排版与显示",
+                        subtitle: "气泡密度、卡片内容与标题行数",
+                        symbol: .inkFormatText
+                    )
+                }
+                .accessibilityIdentifier("settings-row-display")
+                .settingsRowStyle()
+
+                NavigationLink {
                     WebsitePreferencesView(userID: userID)
                 } label: {
                     SettingsRowContent(

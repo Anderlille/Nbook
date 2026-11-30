@@ -1,0 +1,124 @@
+import SwiftUI
+
+/// UserDefaults keys shared by the feed, the thread and the settings screen.
+enum DisplaySettings {
+    static let density = "display.density"
+    static let showsAvatar = "display.feed.showsAvatar"
+    static let showsViewCount = "display.feed.showsViewCount"
+    static let showsCategory = "display.feed.showsCategory"
+    static let titleLines = "display.feed.titleLines"
+}
+
+/// How much chrome post cards and reply bubbles carry.
+///
+/// The feed and the thread read the same value, so one choice tightens the whole app.
+/// `relaxed` is the shipped look; the other two trade breathing room for density.
+enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
+    case relaxed
+    case compact
+    case dense
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .relaxed: "宽松"
+        case .compact: "紧凑"
+        case .dense: "极简"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .relaxed: "原版留白，气泡圆润"
+        case .compact: "缩小气泡与间距，一屏多看两帖"
+        case .dense: "去掉气泡背景，只留分隔线"
+        }
+    }
+
+    /// Whether the card paints its own rounded background. `dense` leaves the row flat.
+    var showsCardBackground: Bool { self != .dense }
+
+    // MARK: - Feed rows
+
+    var rowCornerRadius: CGFloat {
+        switch self {
+        case .relaxed: 22
+        case .compact: 14
+        case .dense: 0
+        }
+    }
+
+    var rowPadding: CGFloat {
+        switch self {
+        case .relaxed: 16
+        case .compact: 12
+        case .dense: 10
+        }
+    }
+
+    var rowContentSpacing: CGFloat {
+        switch self {
+        case .relaxed: 10
+        case .compact: 7
+        case .dense: 6
+        }
+    }
+
+    var rowVerticalInset: CGFloat {
+        switch self {
+        case .relaxed: 6
+        case .compact: 4
+        case .dense: 0
+        }
+    }
+
+    var rowHorizontalInset: CGFloat {
+        switch self {
+        case .relaxed: 16
+        case .compact: 12
+        case .dense: 16
+        }
+    }
+
+    // MARK: - Reply bubbles
+
+    var commentCornerRadius: CGFloat {
+        switch self {
+        case .relaxed: 20
+        case .compact: 14
+        case .dense: 0
+        }
+    }
+
+    /// The opening post has no header, so it keeps a wider gutter than a reply does.
+    func commentHorizontalPadding(showsHeader: Bool) -> CGFloat {
+        switch self {
+        case .relaxed: showsHeader ? 16 : 20
+        case .compact: showsHeader ? 12 : 14
+        case .dense: showsHeader ? 12 : 12
+        }
+    }
+
+    func commentTopPadding(showsHeader: Bool) -> CGFloat {
+        switch self {
+        case .relaxed: showsHeader ? 15 : 20
+        case .compact: showsHeader ? 11 : 14
+        case .dense: showsHeader ? 10 : 12
+        }
+    }
+
+    var commentSpacing: CGFloat {
+        switch self {
+        case .relaxed: 12
+        case .compact: 8
+        case .dense: 6
+        }
+    }
+
+    /// The value the feed's zoom transition clips with, read outside a view body.
+    static var storedRowCornerRadius: CGFloat {
+        let raw = UserDefaults.standard.string(forKey: DisplaySettings.density) ?? ""
+        return (ForumDensity(rawValue: raw) ?? .relaxed).rowCornerRadius
+    }
+}

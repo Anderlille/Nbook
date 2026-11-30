@@ -9,6 +9,9 @@ struct PostMetadata: View {
 
     let post: PostSummary
     var placement: Placement = .preview
+    /// The feed lets readers drop the view count and the category pill to shorten each card.
+    var showsViewCount = true
+    var showsCategory = true
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -24,7 +27,8 @@ struct PostMetadata: View {
     }
 
     private func cardMetadata(date: Date?) -> some View {
-        ViewThatFits(in: .horizontal) {
+        let showsRankRow = (post.rank ?? 0) > 0 || (showsCategory && !post.category.isEmpty)
+        return ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 statsAndTime(date: date)
                 Spacer(minLength: 0)
@@ -39,7 +43,7 @@ struct PostMetadata: View {
                         timestamp(date)
                     }
                 }
-                if (post.rank ?? 0) > 0 || !post.category.isEmpty {
+                if showsRankRow {
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             rank
@@ -79,7 +83,7 @@ struct PostMetadata: View {
     }
 
     @ViewBuilder private var category: some View {
-        if !post.category.isEmpty {
+        if showsCategory, !post.category.isEmpty {
             let tint = Color.categoryTint(post.categoryKey)
             Text(post.category)
                 .fontWeight(.semibold)
@@ -100,7 +104,7 @@ struct PostMetadata: View {
     private func counts(spacing: CGFloat) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: spacing) {
             stat(post.replies, image: .inkReplyCount)
-            if post.views > 0 { stat(post.views, image: .inkReadCount) }
+            if showsViewCount, post.views > 0 { stat(post.views, image: .inkReadCount) }
         }
     }
 

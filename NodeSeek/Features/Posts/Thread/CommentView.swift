@@ -20,8 +20,9 @@ struct CommentView: View {
     let onConfirmReaction: (PendingReaction) -> Void
     let onReact: (CommentReaction) -> Void
 
-    private static let radius: CGFloat = 20
-    private var horizontalPadding: CGFloat { showsHeader ? 16 : 20 }
+    @AppStorage(DisplaySettings.density) private var density: ForumDensity = .relaxed
+
+    private var horizontalPadding: CGFloat { density.commentHorizontalPadding(showsHeader: showsHeader) }
 
     /// The pinned reply gets a quiet outline; hot replies arrive in runs, so their badge is enough.
     private var highlightTint: Color? {
@@ -53,21 +54,27 @@ struct CommentView: View {
                 .zIndex(1)
         }
         .padding(.horizontal, horizontalPadding)
-        .padding(.top, showsHeader ? 15 : 20)
+        .padding(.top, density.commentTopPadding(showsHeader: showsHeader))
         .padding(.bottom, DockMetrics.cardInset)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            if showsHeader {
-                let shape = RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
+            if showsHeader, density.showsCardBackground {
+                let shape = RoundedRectangle(cornerRadius: density.commentCornerRadius, style: .continuous)
                 shape.fill(Color.seekCard)
                     .overlay { if let highlightTint { shape.fill(highlightTint.opacity(0.04)) } }
             }
         }
         .overlay {
             if let highlightTint {
-                RoundedRectangle(cornerRadius: Self.radius, style: .continuous)
+                RoundedRectangle(cornerRadius: density.commentCornerRadius, style: .continuous)
                     .strokeBorder(highlightTint.opacity(0.28), lineWidth: 1)
                     .allowsHitTesting(false)
+            }
+        }
+        // Without the bubble, a hairline is what keeps one reply from running into the next.
+        .overlay(alignment: .bottom) {
+            if showsHeader, !density.showsCardBackground {
+                Rectangle().fill(Color.seekHairline).frame(height: 0.5)
             }
         }
         // Lets the design tests measure the card's edges; VoiceOver still reads each part on its own.
