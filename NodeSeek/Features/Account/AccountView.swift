@@ -108,14 +108,11 @@ struct AccountView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                // The navigation bar already draws the glass circle; adding our own made two.
                 NavigationLink(value: AccountDestination.settings) {
                     Image(.inkSettings)
                         .font(.headline.weight(.semibold))
-                        .frame(width: 34, height: 34)
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(Color.seekButtonIcon)
-                .glassEffect(.regular.interactive(), in: .circle)
                 .accessibilityLabel("账号设置")
             }
         }

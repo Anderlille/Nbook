@@ -29,7 +29,8 @@ struct UserBadges: View {
         // one for the thread's author, so it is skipped here.
         if let info = user.info?.trimmingCharacters(in: .whitespacesAndNewlines),
            !info.isEmpty, info != "楼主" {
-            result.append(Badge(id: "info", title: info, tint: .seekGreen))
+            // Orange keeps the member's own tag apart from the green level chip.
+            result.append(Badge(id: "info", title: info, tint: .orange))
         }
         for (index, role) in (user.roles ?? []).enumerated() {
             let title = roleTitle(role)

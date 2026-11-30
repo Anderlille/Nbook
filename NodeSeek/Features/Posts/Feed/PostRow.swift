@@ -5,7 +5,7 @@ struct PostRow: View {
     let post: PostSummary
     var isSelected = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .subheadline) private var avatarSize: CGFloat = 22
+    @ScaledMetric(relativeTo: .subheadline) private var avatarSize: CGFloat = 33
     @AppStorage(DisplaySettings.density) private var density: ForumDensity = .relaxed
     @AppStorage(DisplaySettings.showsAvatar) private var showsAvatar = true
     @AppStorage(DisplaySettings.showsViewCount) private var showsViewCount = true
@@ -32,7 +32,7 @@ struct PostRow: View {
         let shape = RoundedRectangle(cornerRadius: density.rowCornerRadius, style: .continuous)
         HStack(alignment: .top, spacing: 10) {
             if showsAvatar {
-                AvatarView(name: post.author, url: post.avatarURL, size: min(avatarSize, 32))
+                AvatarView(name: post.author, url: post.avatarURL, size: min(avatarSize, 48))
             }
             VStack(alignment: .leading, spacing: 5) {
                 Text(post.title)
@@ -80,7 +80,7 @@ struct PostRow: View {
         HStack(spacing: 6) {
             Text(post.author)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.seekInk)
+                .foregroundStyle(.secondary)
                 .lineLimit(1)
             // Read the pin together with the author, not alone in the corner.
             if post.pinned {
