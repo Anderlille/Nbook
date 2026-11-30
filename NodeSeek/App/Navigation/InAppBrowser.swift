@@ -26,11 +26,11 @@ final class InAppBrowserRouter {
     func close() { request = nil }
 }
 
-/// A plain browser with a way out. Unlike `WebsiteView` it keeps no site-session bookkeeping,
-/// so it is safe for pages outside NodeSeek.
+/// A plain browser with a way out. It keeps a throwaway session: its own cookie jar, nothing
+/// written to disk, and nothing shared with the app's site session or any other browser.
 struct InAppBrowser: View {
     let url: URL
-    @State private var page = SitePage.make()
+    @State private var page = SitePage.make(persistent: false)
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -51,6 +51,11 @@ struct InAppBrowser: View {
                     }
                 }
                 .task { page.load(url) }
+        }
+        .onDisappear {
+            // Nothing survives the visit, so the next link starts from a clean slate.
+            WKWebsiteDataStore.nonPersistent().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
+                                                          modifiedSince: .distantPast) { }
         }
     }
 }

@@ -3,9 +3,11 @@ import WebKit
 
 @MainActor
 public enum SitePage {
-    public static func make(contentRules: WKContentRuleList? = nil) -> WebPage {
+    /// `persistent: false` gives a throwaway session: its own cookie jar, nothing written to disk,
+    /// and nothing shared with the app's own web view.
+    public static func make(contentRules: WKContentRuleList? = nil, persistent: Bool = true) -> WebPage {
         var configuration = WebPage.Configuration()
-        configuration.websiteDataStore = .default()
+        configuration.websiteDataStore = persistent ? WKWebsiteDataStore.default() : WKWebsiteDataStore.nonPersistent()
         if let contentRules { configuration.userContentController.add(contentRules) }
         return WebPage(configuration: configuration)
     }
