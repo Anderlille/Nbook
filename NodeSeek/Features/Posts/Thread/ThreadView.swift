@@ -1,6 +1,7 @@
 import NodeSeekCore
 import NodeSeekClient
 import SwiftUI
+import UIKit
 
 enum ThreadPresentation {
     /// Pushed onto a single-column feed with the card zoom transition and floating back bar.
@@ -102,8 +103,7 @@ struct ThreadView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: density.commentSpacing) {
                 VStack(alignment: .leading, spacing: 0) {
-                    ThreadHeader(post: post, detail: detail, createdDate: createdDate, showsRank: accessError == nil || accessError == .signInRequired,
-                                 showsAuthor: usesMacToolbar)
+                    ThreadHeader(post: post, detail: detail, createdDate: createdDate, showsRank: accessError == nil || accessError == .signInRequired)
                     if let accessError {
                         VStack(alignment: .leading, spacing: 12) {
                             Label(accessError.localizedDescription, image: .inkRestrictedPost)
@@ -246,7 +246,6 @@ struct ThreadView: View {
                             .frame(width: 44, height: 44)
                             .glassEffect(.regular.interactive(), in: .circle)
                         }
-                        ThreadAuthorBar(post: post, detail: detail, maximumWidth: sharedTabRow?.authorWidth)
                         Spacer(minLength: 0)
                         Menu {
                             postMenuItems
@@ -298,10 +297,6 @@ struct ThreadView: View {
                         .tint(.primary)
                 }
             } else if usesNavigationBar {
-                ToolbarItem(placement: .topBarLeading) {
-                    ThreadAuthorBar(post: post, detail: detail)
-                }
-                .sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu("更多", image: .inkPostActions) {
                         postMenuItems
@@ -441,6 +436,9 @@ struct ThreadView: View {
                 .disabled(detail.locked == true || openingEditor)
         }
         Button("在官网查看", image: .inkWebsite) { Browser.open(post.url) }
+        Button("复制帖子链接", image: .inkCopyLink) {
+            UIPasteboard.general.string = post.url.absoluteString
+        }
         if let onClose {
             Divider()
             Button("关闭帖子", image: .inkClose) { onClose() }

@@ -6,21 +6,26 @@ struct ThreadHeader: View {
     let detail: PostDetail?
     let createdDate: Date?
     let showsRank: Bool
-    /// The Mac has no floating author bar above the post, so the author leads the line under the title.
-    var showsAuthor = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var categoryTitle: String { detail?.categoryWord ?? post.category }
+
+    /// The opening reply carries the site's badges; the bare `op` object usually does not.
+    private var opPoster: ForumUser? {
+        detail?.comments.first(where: { $0.floorIndex == 0 })?.poster ?? detail?.op
+    }
+
+    private var authorName: String { opPoster?.name ?? post.author }
 
     var body: some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(spacing: 8))
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             Text(detail?.title ?? post.title).font(.title2.bold()).foregroundStyle(Color.seekInk)
                 .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+            author
             layout {
-                if showsAuthor { author }
                 if !categoryTitle.isEmpty {
                     SeekCategoryLabel(title: categoryTitle, category: detail?.category ?? post.categoryKey)
                         .fixedSize()
@@ -37,14 +42,17 @@ struct ThreadHeader: View {
         }.padding(.horizontal, 20).padding(.top, 20)
     }
 
-    private var authorName: String { detail?.op.name ?? post.author }
-
+    /// The author lives inside the post's card, together with the badges the site reports.
     @ViewBuilder private var author: some View {
         let label = HStack(spacing: 8) {
-            AvatarView(name: authorName, url: detail?.op.avatarURL ?? post.avatarURL, size: 24)
+            AvatarView(name: authorName, url: opPoster?.avatarURL ?? post.avatarURL, size: 32)
             Text(authorName).font(.subheadline.weight(.semibold)).foregroundStyle(Color.seekInk).lineLimit(1)
+            if let opPoster {
+                UserBadges(user: opPoster)
+            }
+            Spacer(minLength: 0)
         }
-        if let id = detail?.op.uid ?? post.authorID {
+        if let id = opPoster?.uid ?? post.authorID {
             NavigationLink(value: MemberDestination.profile(id)) { label.contentShape(.rect) }
                 .buttonStyle(.plain)
                 .accessibilityLabel("查看 \(authorName) 的主页")

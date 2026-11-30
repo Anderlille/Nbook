@@ -30,16 +30,21 @@ struct PostRow: View {
     var body: some View {
         let date = post.parsedActivityDate
         let shape = RoundedRectangle(cornerRadius: density.rowCornerRadius, style: .continuous)
-        VStack(alignment: .leading, spacing: density.rowContentSpacing) {
-            header
-            Text(post.title)
-                .font(.headline).foregroundStyle(Color.seekInk)
-                .lineSpacing(2)
-                .multilineTextAlignment(.leading)
-                .lineLimit(titleLineLimit)
-                .fixedSize(horizontal: false, vertical: true)
-            PostMetadata(post: post, placement: .card(date),
-                         showsViewCount: showsViewCount, showsCategory: showsCategory)
+        HStack(alignment: .top, spacing: 10) {
+            if showsAvatar {
+                AvatarView(name: post.author, url: post.avatarURL, size: min(avatarSize, 32))
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                Text(post.title)
+                    .font(.headline).foregroundStyle(Color.seekInk)
+                    .lineSpacing(2)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(titleLineLimit)
+                    .fixedSize(horizontal: false, vertical: true)
+                authorLine
+                PostMetadata(post: post, placement: .card(date),
+                             showsViewCount: showsViewCount, showsCategory: showsCategory)
+            }
         }
         .padding(density.rowPadding)
         // In the pinned carousel every card takes the tallest card's height; centring keeps the
@@ -70,12 +75,13 @@ struct PostRow: View {
         .accessibilityLabel(accessibilityText(date: date))
     }
 
-    private var header: some View {
-        HStack(spacing: 8) {
-            if showsAvatar {
-                AvatarView(name: post.author, url: post.avatarURL, size: min(avatarSize, 32))
-            }
-            Text(post.author).font(.subheadline.weight(.semibold)).foregroundStyle(Color.seekInk).lineLimit(1)
+    /// The author sits under the title, so the card leads with the post itself.
+    private var authorLine: some View {
+        HStack(spacing: 6) {
+            Text(post.author)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.seekInk)
+                .lineLimit(1)
             // Read the pin together with the author, not alone in the corner.
             if post.pinned {
                 PostPinLabel()

@@ -31,9 +31,9 @@ struct PostMetadata: View {
         return ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 statsAndTime(date: date)
+                category
                 Spacer(minLength: 0)
                 rank
-                category
             }
             VStack(alignment: .leading, spacing: 6) {
                 ViewThatFits(in: .horizontal) {
