@@ -88,6 +88,9 @@ private struct ForumImageBody: View {
             .resizable()
             .scaledToFit()
             .frame(maxWidth: .infinity)
+            // A container that proposes an unbounded width (a horizontal scroller, for one)
+            // would otherwise draw the picture at its natural size; the column is the ceiling.
+            .frame(maxWidth: SeekLayout.columnWidth)
             // A benchmark screenshot can be several screens tall; cap it so one image never
             // swallows the whole page.
             .frame(maxHeight: 640)

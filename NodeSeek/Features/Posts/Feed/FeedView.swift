@@ -320,8 +320,8 @@ struct FeedView: View {
             // A different board's pinned posts start folded again.
             showsPinnedPosts = false
         }
-        .gesture(TapGesture().onEnded { foldSearchIfEmpty() },
-                 including: isSearchExpanded && !isSearch && !showsMemberResults ? .all : .subviews)
+        .modifier(SearchFoldTap(isEnabled: isSearchExpanded && !isSearch && !showsMemberResults,
+                                action: foldSearchIfEmpty))
         .onAppear { isSearchFocused = false }
         .onDisappear {
             isSearchFocused = false
@@ -620,6 +620,20 @@ struct FeedView: View {
             account.synchronizeAfterRequest(expectedRevision: sessionRevision)
             if reset { self.error = LoadFailure(error) }
             else { nextPageError = SiteError.displayMessage(for: error) }
+        }
+    }
+}
+
+/// Attaches the fold-the-search tap only while the field is open, so a folded feed pays nothing.
+private struct SearchFoldTap: ViewModifier {
+    let isEnabled: Bool
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.gesture(TapGesture().onEnded { action() })
+        } else {
+            content
         }
     }
 }

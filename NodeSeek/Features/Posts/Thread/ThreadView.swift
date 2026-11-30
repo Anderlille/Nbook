@@ -187,8 +187,12 @@ struct ThreadView: View {
                            onMove: { distance in
                                backDrag = max(0, distance)
                            }) { completed in
-            withAnimation(.snappy(duration: 0.22)) { backDrag = 0 }
-            if completed { dismiss() }
+            if completed {
+                backDrag = 0
+                dismiss()
+            } else {
+                withAnimation(.snappy(duration: 0.2)) { backDrag = 0 }
+            }
         })
         .gesture(PageSwipe(direction: .left, isEnabled: authorID != nil && !isWritingReply) { completed in
             if completed, let authorID { openMember(.profile(authorID)) }

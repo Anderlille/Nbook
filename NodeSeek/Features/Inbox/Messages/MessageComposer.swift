@@ -6,6 +6,7 @@ struct MessageComposer: View {
     let canSend: Bool
     var focus: FocusState<Bool>.Binding
     let onStickers: () -> Void
+    let onPhotos: () -> Void
     let onPreview: () -> Void
     let onSend: () -> Void
 
@@ -13,6 +14,7 @@ struct MessageComposer: View {
         GlassEffectContainer(spacing: 4) {
             HStack(alignment: .bottom, spacing: 8) {
                 Menu {
+                    Button("图片", image: .inkAttachPhoto, action: onPhotos)
                     Button("表情", image: .inkSticker, action: onStickers)
                     Button("预览", image: .inkPreviewMail, action: onPreview)
                         .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

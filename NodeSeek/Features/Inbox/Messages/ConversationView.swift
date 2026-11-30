@@ -20,6 +20,8 @@ struct ConversationView: View {
     @State private var scrollAfterSend = false
     @State private var showsPreview = false
     @State private var showsStickers = false
+    @State private var showsPhotos = false
+    @State private var isUploadingPhoto = false
     @FocusState private var isFocused: Bool
 
     private var messageText: String { draft.content.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -27,7 +29,7 @@ struct ConversationView: View {
     var body: some View {
         let peerName = conversation?.peer.name ?? peer.name
 
-        AccountDataView(value: conversation, error: error, isBusy: loadID != nil || isSending,
+        AccountDataView(value: conversation, error: error, isBusy: loadID != nil || isSending || isUploadingPhoto,
                         margins: .keepsGutter, in: .scrollView,
                         retry: { await refreshManually() }) { data in
             ScrollViewReader { proxy in
@@ -70,9 +72,10 @@ struct ConversationView: View {
         .navigationTitle(peerName)
         .safeAreaBar(edge: .bottom, spacing: 0) {
             MessageComposer(text: $draft.content, isBusy: isSending,
-                canSend: !isSending && !messageText.isEmpty && conversation != nil && account.user?.id == userID,
+                canSend: !isSending && !isUploadingPhoto && !messageText.isEmpty && conversation != nil && account.user?.id == userID,
                 focus: $isFocused,
                 onStickers: { isFocused = false; showsStickers = true },
+                onPhotos: { isFocused = false; showsPhotos = true },
                 onPreview: { isFocused = false; showsPreview = true },
                 onSend: { Task { await send() } })
         }
@@ -125,6 +128,9 @@ struct ConversationView: View {
             }
         }
         .sheet(isPresented: $showsStickers) { StickerPickerView { sticker in draft.content += ":\(sticker.code):" } }
+        .modifier(EditorPhotoSelection(ownerID: userID, presented: $showsPhotos, uploading: $isUploadingPhoto,
+                                       onImage: { attachImage($0) },
+                                       onError: { error = LoadFailure(SiteError.message($0)) }))
     }
 
     private func refreshManually() async {
@@ -156,6 +162,12 @@ struct ConversationView: View {
         } catch {
             if loadID == nil, account.revision == revision, !Task.isCancelled { self.error = LoadFailure(error) }
         }
+    }
+
+    private func attachImage(_ url: URL) {
+        let markdown = "![](\(url.absoluteString))"
+        draft.content = draft.content.isEmpty ? markdown : draft.content + "\n" + markdown
+        MessageDraftStore.save(draft, ownerID: userID, peerID: peer.id)
     }
 
     private func send() async {
