@@ -30,9 +30,8 @@ extension Color {
 
 extension View {
     func seekCanvas(margins: ReadableMargin = .replacesInset, in scroller: ReadableScroller = .list) -> some View {
-        // No soft top edge: the blurred band re-renders while the refresh control retracts and
-        // showed up as a torn strip in the gap above the first row.
-        scrollContentBackground(.hidden).background(SeekCanvas())
+        scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollContentBackground(.hidden).background(SeekCanvas())
             .readableContentMargins(margins, in: scroller)
     }
 
