@@ -49,7 +49,14 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
         .refreshable {
             isRefreshing = true
             defer { isRefreshing = false }
+            // Cached data comes back instantly, which finishes the pull before the spinner is
+            // drawn; hold it open long enough to be seen.
+            let start = Date()
             await reload()
+            let elapsed = Date().timeIntervalSince(start)
+            if elapsed < 0.5 {
+                try? await Task.sleep(for: .milliseconds(Int((0.5 - elapsed) * 1000)))
+            }
         }
         .background {
             if isSelected {
