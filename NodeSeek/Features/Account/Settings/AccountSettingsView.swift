@@ -238,7 +238,6 @@ struct AccountSettingsView: View {
         } message: {
             Text(error)
         }
-        .swipeBack()
     }
 
     private func switchTo(_ saved: SavedAccount) {

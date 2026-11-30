@@ -133,7 +133,6 @@ struct ConversationView: View {
         .modifier(EditorPhotoSelection(ownerID: userID, presented: $showsPhotos, uploading: $isUploadingPhoto,
                                        onImage: { attachImage($0) },
                                        onError: { error = LoadFailure(SiteError.message($0)) }))
-        .swipeBack()
     }
 
     private func refreshManually() async {
