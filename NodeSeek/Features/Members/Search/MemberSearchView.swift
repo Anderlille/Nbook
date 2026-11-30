@@ -252,7 +252,7 @@ struct MemberSearchView: View {
     }
 }
 
-private struct SearchedMemberRow: View {
+struct SearchedMemberRow: View {
     let member: SearchedMember
     let isCurrentUser: Bool
     @Environment(\.dynamicTypeSize) private var typeSize

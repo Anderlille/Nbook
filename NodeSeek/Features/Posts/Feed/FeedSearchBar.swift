@@ -4,6 +4,8 @@ struct FeedSearchBar: View {
     @Binding var query: String
     let isExpanded: Bool
     var focus: FocusState<Bool>.Binding
+    /// The field's own label; the scope picker below it decides what is being searched.
+    var placeholder = "搜索帖子"
     let onSubmit: () -> Void
     let onOpen: () -> Void
     let onClose: () -> Void
@@ -22,7 +24,7 @@ struct FeedSearchBar: View {
             .foregroundStyle(Color.seekButtonIcon)
             .accessibilityLabel("关闭搜索")
             .accessibilityHidden(!isExpanded)
-            TextField("搜索帖子", text: $query)
+            TextField(placeholder, text: $query)
                 .textFieldStyle(.plain)
                 .textInputAutocapitalization(.never)
                 .submitLabel(.search)
@@ -43,7 +45,7 @@ struct FeedSearchBar: View {
                     Color.clear.contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("搜索帖子")
+                .accessibilityLabel(placeholder)
                 .transition(.identity)
             }
         }

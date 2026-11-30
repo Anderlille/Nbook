@@ -25,6 +25,8 @@ struct FeedView: View {
     @State private var sort = FeedSort.replyTime
     @State private var query = ""
     @State private var submittedQuery = ""
+    /// Whether the search field looks through posts or members.
+    @State private var searchScope: FeedSearchScope = .posts
     @State private var page = 1
     @State private var hasNextPage = false
     @State private var isLoading = true
@@ -187,6 +189,7 @@ struct FeedView: View {
         withAnimation(searchAnimation) { isSearchExpanded = false }
         query = ""
         submittedQuery = ""
+        searchScope = .posts
     }
 
     private var googleURL: URL? {
@@ -229,42 +232,60 @@ struct FeedView: View {
                 if error == nil || !hasContent {
                     topMargin(visualHeight: verticalMargin)
                 }
-                if matchesVisibility, !pinnedPosts.isEmpty {
-                    pinnedBar
-                    if showsPinnedPosts {
-                        if pinnedPosts.count > 1 {
-                            PinnedPostCarousel(posts: pinnedPosts, card: postButton)
-                                .id(loadedKey)
-                                .listRowSeparator(.hidden)
-                                .listRowInsets(EdgeInsets())
-                        } else if let post = pinnedPosts.first {
-                            postRow(post)
-                        }
-                    }
-                }
-                ForEach(matchesVisibility ? posts : []) { post in
-                    postRow(post)
-                }
-                if (isLoading && !isLoadingMore) || isSwitchingVisibility {
-                    // Keep the current list visible while refreshing.
-                    if isSwitchingVisibility || (posts.isEmpty && pinnedPosts.isEmpty) {
-                        HStack { Spacer(); ProgressView("正在加载"); Spacer() }.listRowSeparator(.hidden)
-                    }
-                } else if isSearch && submittedQuery.isEmpty {
-                    ContentUnavailableView("搜索社区帖子", image: .inkSearchPosts, description: Text("输入标题或关键词。"))
+                if showsSearchScope {
+                    searchScopePicker
                         .listRowSeparator(.hidden)
-                } else if hasNextPage && error == nil && loadedKey == firstPageKey && loadedRefreshID == refreshID {
-                    LoadMoreRow(error: nextPageError) {
-                        await load(reset: false, force: nextPageError != nil)
-                    }
-                    .id(page)
-                } else if posts.isEmpty && pinnedPosts.isEmpty && error == nil {
-                    if recommended {
-                        ContentUnavailableView("暂无推荐阅读", image: .inkFeatured, description: Text("下拉刷新以重新获取社区精选主题。"))
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 2, leading: SeekLayout.gutter, bottom: 8, trailing: SeekLayout.gutter))
+                }
+                if showsSearchScope, searchScope == .users {
+                    if submittedQuery.isEmpty {
+                        ContentUnavailableView("搜索社区用户", image: .inkFindMember, description: Text("输入用户名或 UID。"))
                             .listRowSeparator(.hidden)
                     } else {
-                        ContentUnavailableView("没有找到帖子", image: .inkNoMatchingPosts, description: Text("换个关键词，或浏览其他版块。"))
+                        FeedMemberSearchResults(query: submittedQuery)
+                    }
+                } else {
+                    if matchesVisibility, !pinnedPosts.isEmpty {
+                        pinnedBar
+                        if showsPinnedPosts {
+                            if pinnedPosts.count > 1 {
+                                PinnedPostCarousel(posts: pinnedPosts, card: postButton)
+                                    .id(loadedKey)
+                                    .listRowSeparator(.hidden)
+                                    .listRowInsets(EdgeInsets())
+                            } else if let post = pinnedPosts.first {
+                                postRow(post)
+                            }
+                        }
+                    }
+                    ForEach(matchesVisibility ? posts : []) { post in
+                        postRow(post)
+                    }
+                    if (isLoading && !isLoadingMore) || isSwitchingVisibility {
+                        // Keep the current list visible while refreshing.
+                        if isSwitchingVisibility || (posts.isEmpty && pinnedPosts.isEmpty) {
+                            HStack { Spacer(); ProgressView("正在加载"); Spacer() }.listRowSeparator(.hidden)
+                        }
+                    } else if isSearch && submittedQuery.isEmpty {
+                        ContentUnavailableView("搜索社区帖子", image: .inkSearchPosts, description: Text("输入标题或关键词。"))
                             .listRowSeparator(.hidden)
+                    } else if hasNextPage, error == nil, loadedKey == firstPageKey, loadedRefreshID == refreshID,
+                              hasContent {
+                        // An empty page has to fall through to the "no results" row: otherwise a search
+                        // that matches nothing keeps asking for the next page and spins forever.
+                        LoadMoreRow(error: nextPageError) {
+                            await load(reset: false, force: nextPageError != nil)
+                        }
+                        .id(page)
+                    } else if posts.isEmpty && pinnedPosts.isEmpty && error == nil {
+                        if recommended {
+                            ContentUnavailableView("暂无推荐阅读", image: .inkFeatured, description: Text("下拉刷新以重新获取社区精选主题。"))
+                                .listRowSeparator(.hidden)
+                        } else {
+                            ContentUnavailableView("没有找到帖子", image: .inkNoMatchingPosts, description: Text("换个关键词，或浏览其他版块。"))
+                                .listRowSeparator(.hidden)
+                        }
                     }
                 }
             }
@@ -336,6 +357,17 @@ struct FeedView: View {
         guard isSearchExpanded else { return }
         isSearchFocused = false
         if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { closeSearch() }
+    }
+
+    /// The scope picker belongs to the search field, whether the field is the page's own or the
+    /// one that unfolds over the feed.
+    private var showsSearchScope: Bool { isSearch || isSearchExpanded || !submittedQuery.isEmpty }
+
+    /// Chooses whether the field above looks through posts or members.
+    private var searchScopePicker: some View {
+        SeekSegmentedPicker(title: "搜索范围", selection: $searchScope,
+                            options: FeedSearchScope.allCases, label: \.title)
+            .accessibilityIdentifier("feed-search-scope")
     }
 
     /// A thin handle that keeps the pinned posts out of the way until they are wanted.
@@ -446,6 +478,7 @@ struct FeedView: View {
         return FeedFilterBar(category: categoryTitle, sort: sortSelection, onCategories: { showsCategories = true },
                              isSearchExpanded: isSearchExpanded) {
             FeedSearchBar(query: $query, isExpanded: isSearchExpanded, focus: $isSearchFocused,
+                          placeholder: searchScope.prompt,
                           onSubmit: submitSearch, onOpen: openSearch, onClose: closeSearch)
         } actions: {
             if !isSearch { newPostButton }
@@ -533,7 +566,8 @@ struct FeedView: View {
             }
         }
         nextPageError = nil
-        if isSearch && submittedQuery.isEmpty {
+        // The member scope has its own loader, so the post pipeline stays out of its way.
+        if (isSearch && submittedQuery.isEmpty) || (searchScope == .users && !submittedQuery.isEmpty) {
             posts = []
             pinnedPosts = []
             error = nil
@@ -575,7 +609,8 @@ struct FeedView: View {
                 posts += result.posts.filter { existingIDs.insert($0.id).inserted }
             }
             page = requestedPage
-            hasNextPage = result.hasNextPage
+            // A page that adds nothing means the listing has run out, whatever the pager claims.
+            hasNextPage = result.hasNextPage && !(result.posts.isEmpty && result.pinnedPosts.isEmpty)
         } catch is CancellationError { return }
         catch {
             guard !Task.isCancelled, loadID == operation, requestKey == request else { return }
