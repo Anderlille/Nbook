@@ -7,6 +7,7 @@ struct NodeSeekApp: App {
     @State private var pageRefresh = PageRefreshController()
     @State private var macToolbar = MacToolbarModel()
     @State private var browser = InAppBrowserRouter.shared
+    @State private var signInReward: Int?
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("appearance") private var appearance = AppAppearance.system
     #if targetEnvironment(macCatalyst)
@@ -26,9 +27,26 @@ struct NodeSeekApp: App {
         return AccountSession()
     }
 
+    /// Signs in for the day when the reader asked for it, then says what it paid.
+    private func runAutoSignIn() async {
+        guard let gain = await account.autoSignInIfNeeded() else { return }
+        withAnimation(.snappy(duration: 0.28)) { signInReward = gain }
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()
+                .overlay(alignment: .top) {
+                    if let signInReward {
+                        SignInRewardToast(gain: signInReward)
+                            .padding(.top, 6)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                            .task(id: signInReward) {
+                                try? await Task.sleep(for: .seconds(3))
+                                withAnimation(.snappy(duration: 0.28)) { self.signInReward = nil }
+                            }
+                    }
+                }
                 .modifier(UITestDynamicTypeModifier())
                 .environment(account)
                 .environment(\.pageRefresh, pageRefresh)
@@ -44,7 +62,7 @@ struct NodeSeekApp: App {
                 .preferredColorScheme(appearance.colorScheme)
                 .task {
                     await account.refresh()
-                    await account.autoSignInIfNeeded()
+                    await runAutoSignIn()
                 }
                 .task(id: "\(scenePhase.isPollingActive)|\(account.revision)") {
                     guard scenePhase.isPollingActive, account.isLoggedIn else { return }
@@ -66,7 +84,7 @@ struct NodeSeekApp: App {
                         Task {
                             await account.refresh()
                             if account.isLoggedIn { await account.inbox.refreshUnread() }
-                            await account.autoSignInIfNeeded()
+                            await runAutoSignIn()
                         }
                     }
                 }
