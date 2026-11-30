@@ -164,9 +164,10 @@ struct FeedView: View {
                 let typed = query.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !typed.isEmpty, typed != submittedQuery { submittedQuery = typed }
             }
-            picksSearchCategory = false
         }) {
-            CategoryPicker(selection: picksSearchCategory ? $searchCategory : $category,
+            // An explicit binding rather than a conditional one: the first presentation used to
+            // capture the wrong side and write the choice into the feed's board.
+            CategoryPicker(selection: categorySelection,
                            sort: showsSortInCategoryPicker ? $sort : nil)
         }
         .sheet(isPresented: $showsEditor) {
@@ -371,6 +372,15 @@ struct FeedView: View {
     private var showsSearchScope: Bool { isSearch || isSearchExpanded || !submittedQuery.isEmpty }
 
     /// Chooses whether the field above looks through posts or members.
+    /// Reads and writes whichever board the picker was opened for, resolved at access time so the
+    /// very first presentation cannot land on the wrong one.
+    private var categorySelection: Binding<String> {
+        Binding(get: { picksSearchCategory ? searchCategory : category },
+                set: { value in
+                    if picksSearchCategory { searchCategory = value } else { category = value }
+                })
+    }
+
     private var searchCategoryTitle: String {
         searchCategory.isEmpty ? "全部板块" : (categories.items.first { $0.id == searchCategory }?.title ?? searchCategory)
     }
