@@ -35,27 +35,7 @@ final class CommunitySectionViewTests: XCTestCase {
         attachScreenshot(of: app, named: "after-recommended-light")
         popBack(to: "社区工具", in: app)
 
-        // 2. Member Search (direct UID jump + @username lookup while keeping back button visible)
-        tapRow("community-row-member-search", in: app)
-        XCTAssertTrue(ForumFixture.title("查找用户", in: app).waitForExistence(timeout: 5))
-        let memberField = ForumFixture.element("member-search-field", in: app)
-        XCTAssertTrue(memberField.waitForExistence(timeout: 5))
-        memberField.tap()
-        memberField.typeText("9900101")
-        XCTAssertTrue(ForumFixture.element("member-search-direct-9900101", in: app).waitForExistence(timeout: 5))
-
-        ForumFixture.element("member-search-field-clear", in: app).tap()
-        memberField.tap()
-        memberField.typeText("@alice")
-        ForumFixture.element("member-search-submit", in: app).tap()
-
-        let aliceRow = ForumFixture.element("searched-member-9900101", in: app)
-        XCTAssertTrue(aliceRow.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["UID 9900101 · Lv 3"].exists)
-        attachScreenshot(of: app, named: "after-member-search-light")
-        popBack(to: "社区工具", in: app)
-
-        // 3. Lucky Draw (labeled inputs, link import, deterministic drand reveal, winner rows)
+        // 2. Lucky Draw (labeled inputs, link import, deterministic drand reveal, winner rows)
         ForumFixture.element("community-tile-lucky", in: app).tap()
         XCTAssertTrue(ForumFixture.title("抽奖工具", in: app).waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["中奖人数"].exists)
@@ -144,14 +124,6 @@ final class CommunitySectionViewTests: XCTestCase {
         invitationsRow.tap()
         XCTAssertTrue(ForumFixture.title("登录 NodeSeek", in: app).waitForExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
-
-        tapRow("community-row-member-search", in: app)
-        XCTAssertTrue(ForumFixture.title("查找用户", in: app).waitForExistence(timeout: 5))
-        let memberField = ForumFixture.element("member-search-field", in: app)
-        memberField.tap()
-        memberField.typeText("alice")
-        ForumFixture.element("member-search-submit", in: app).tap()
-        XCTAssertTrue(ForumFixture.element("member-search-sign-in-button", in: app).waitForExistence(timeout: 5))
     }
 
     func testAccessibilityTextSizeStacksCommunityTiles() throws {

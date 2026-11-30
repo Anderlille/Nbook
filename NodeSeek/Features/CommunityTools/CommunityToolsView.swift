@@ -15,16 +15,6 @@ struct CommunityToolsView: View {
                     .listRowInsets(CommunityMetrics.tilesRowInsets)
                     .listRowSeparator(.hidden)
 
-                NavigationLink(value: AppDestination.memberSearch) {
-                    SettingsRowContent(
-                        title: "查找用户",
-                        subtitle: "搜索用户名，或输入 UID 直达主页",
-                        symbol: .inkFindMember
-                    )
-                }
-                .accessibilityIdentifier("community-row-member-search")
-                .communityRowStyle()
-
                 NavigationLink(value: AppDestination.rulings(recordID: nil)) {
                     SettingsRowContent(
                         title: "管理记录",
@@ -41,49 +31,6 @@ struct CommunityToolsView: View {
                 SeekSectionTitle(title: "社区")
             }
             .listRowBackground(Color.seekCard)
-
-            Section {
-                NavigationLink(value: AppDestination.directory(providers: true)) {
-                    SeekRowLabel(title: "合作商家", symbol: .inkMerchant)
-                }
-                NavigationLink(value: AppDestination.directory(providers: false)) {
-                    SeekRowLabel(title: "友情链接", symbol: .inkFriendLink)
-                }
-                Link(destination: URL(string: "https://rss.nodeseek.com")!) {
-                    SeekRowLabel(title: "RSS 订阅", symbol: .inkRss, opensExternally: true)
-                }
-                Link(destination: URL(string: "https://t.me/nodeseekc")!) {
-                    SeekRowLabel(title: "电报频道", symbol: .inkChannel, opensExternally: true)
-                }
-                Link(destination: URL(string: "https://t.me/nodeseekg")!) {
-                    SeekRowLabel(title: "电报群组", symbol: .inkTelegramGroup, opensExternally: true)
-                }
-            } header: {
-                SeekSectionTitle(title: "发现")
-            }
-
-            Section {
-                NavigationLink(value: AppDestination.siteArticle(path: "about", title: "关于本站")) {
-                    SeekRowLabel(title: "关于本站", symbol: .inkSiteAbout)
-                }
-                NavigationLink(value: AppDestination.siteArticle(path: "termsofservice", title: "隐私协议")) {
-                    SeekRowLabel(title: "隐私协议", symbol: .inkPrivacy)
-                }
-                NavigationLink(value: AppDestination.post(PostAddress("6797")!.summary, page: 1, floor: nil)) {
-                    SeekRowLabel(title: "商家申请规则", symbol: .inkMerchantRules)
-                }
-                NavigationLink(value: AppDestination.post(PostAddress("6800")!.summary, page: 1, floor: nil)) {
-                    SeekRowLabel(title: "Premium Provider", symbol: .inkPremiumProvider)
-                }
-                NavigationLink(value: AppDestination.post(PostAddress("361666")!.summary, page: 1, floor: nil)) {
-                    SeekRowLabel(title: "广告合作", symbol: .inkAdvertising)
-                }
-                Link(destination: URL(string: "https://t.me/nodeseek")!) {
-                    SeekRowLabel(title: "联系 NodeSeek", symbol: .inkContactSite, opensExternally: true)
-                }
-            } header: {
-                SeekSectionTitle(title: "NodeSeek")
-            }
         }
         .seekGroupedList()
         .contentMargins(.top, 12, for: .scrollContent)

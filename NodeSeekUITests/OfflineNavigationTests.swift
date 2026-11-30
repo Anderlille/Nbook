@@ -61,7 +61,7 @@ final class OfflineNavigationTests: XCTestCase {
         tools.tap()
 
         XCTAssertTrue(ForumFixture.title("社区工具", in: app).waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["查找用户"].exists)
+        XCTAssertTrue(app.staticTexts["管理记录"].exists)
     }
 
     /// The system's own error text, such as "NSURLErrorDomain 错误 -1009", must never reach the reader.
