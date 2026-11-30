@@ -108,15 +108,10 @@ struct AccountView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                // The navigation bar draws the glass circle; a hairline on top keeps its edge crisp.
+                // The bar already gives the item a glass circle; drawing our own left a ring inside it.
                 NavigationLink(value: AccountDestination.settings) {
                     Image(.inkSettings)
                         .font(.headline.weight(.semibold))
-                        .frame(width: 34, height: 34)
-                        .overlay {
-                            Circle().strokeBorder(Color.seekInk.opacity(0.16), lineWidth: 0.5)
-                                .allowsHitTesting(false)
-                        }
                 }
                 .accessibilityLabel("账号设置")
             }

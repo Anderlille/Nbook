@@ -184,9 +184,19 @@ public final class AccountSession {
         isSigningOut = true
         defer { isSigningOut = false }
         if let refreshTask { await refreshTask.task.value }
-        _ = try await website.reader.accountAction(path: "/api/account/signOut", body: [:], userID: user.id, headers: ["x-csrf-challenge":"simple-token"])
+        // The site can demand a human check before it signs anyone out. The reader asked to be
+        // signed out, so a refusal falls back to dropping the cookies locally.
+        do {
+            _ = try await website.reader.accountAction(path: "/api/account/signOut", body: [:], userID: user.id, headers: ["x-csrf-challenge":"simple-token"])
+        } catch {
+            await website.clearSiteCookies()
+        }
         resetSession()
-        let snapshot = try await website.bootstrap(force: true)
+        var snapshot = try await website.bootstrap(force: true)
+        if snapshot.user != nil {
+            await website.clearSiteCookies()
+            snapshot = try await website.bootstrap(force: true)
+        }
         observe(snapshot, expectedRevision: revision)
         guard snapshot.user == nil else { throw SiteError.message("官网仍显示登录状态，请稍后重试。") }
     }

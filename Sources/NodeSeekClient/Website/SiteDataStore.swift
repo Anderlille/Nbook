@@ -1,9 +1,24 @@
 import NodeSeekCore
 import Foundation
+import WebKit
 
 @MainActor
 public final class SiteDataStore {
     let reader: SiteReader
+
+    /// Drops the site's cookies, so the app forgets a session even when the site itself refuses
+    /// to sign out (it sometimes asks for a human check first).
+    public func clearSiteCookies() async {
+        let store = WKWebsiteDataStore.default().httpCookieStore
+        let cookies: [HTTPCookie] = await withCheckedContinuation { continuation in
+            store.getAllCookies { continuation.resume(returning: $0) }
+        }
+        for cookie in cookies where cookie.domain.lowercased().contains("nodeseek.com") {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                store.deleteCookie(cookie) { continuation.resume() }
+            }
+        }
+    }
     #if DEBUG
     var responsesForUITests: [String: Data]?
     #endif

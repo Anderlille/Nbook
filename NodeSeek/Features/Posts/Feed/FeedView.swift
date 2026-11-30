@@ -22,7 +22,7 @@ struct FeedView: View {
     @State private var posts: [PostSummary] = []
     @State private var pinnedPosts: [PostSummary] = []
     @State private var category = ""
-    @State private var sort = FeedSort.replyTime
+    @State private var sort = FeedSort.postTime
     @State private var query = ""
     @State private var submittedQuery = ""
     /// Whether the search field looks through posts or members.
@@ -56,7 +56,7 @@ struct FeedView: View {
         isSearch: Bool = false,
         recommended: Bool = false,
         initialCategory: String = "",
-        initialSort: FeedSort = .replyTime,
+        initialSort: FeedSort = .postTime,
         initialQuery: String = "",
         isLinkedPage: Bool = false,
         selectedPostID: Int? = nil,
@@ -176,11 +176,11 @@ struct FeedView: View {
     }
 
     private func openSearch() {
-        // Focus in the same run loop as the expansion: the old code waited for a 0.25s animation
-        // to finish before asking for the keyboard, and the list re-layout on top of that made it
-        // feel like a second and a half.
+        // Expand now, then focus on the next turn of the run loop: asking in the same pass is too
+        // early, because the field has not been added to the hierarchy yet and the keyboard never
+        // comes up until the reader taps again.
         isSearchExpanded = true
-        isSearchFocused = true
+        DispatchQueue.main.async { isSearchFocused = true }
     }
 
     private func closeSearch() {
@@ -320,8 +320,7 @@ struct FeedView: View {
             // A different board's pinned posts start folded again.
             showsPinnedPosts = false
         }
-        .modifier(SearchFoldTap(isEnabled: isSearchExpanded && !isSearch && !showsMemberResults,
-                                action: foldSearchIfEmpty))
+
         .onAppear { isSearchFocused = false }
         .onDisappear {
             isSearchFocused = false
@@ -620,20 +619,6 @@ struct FeedView: View {
             account.synchronizeAfterRequest(expectedRevision: sessionRevision)
             if reset { self.error = LoadFailure(error) }
             else { nextPageError = SiteError.displayMessage(for: error) }
-        }
-    }
-}
-
-/// Attaches the fold-the-search tap only while the field is open, so a folded feed pays nothing.
-private struct SearchFoldTap: ViewModifier {
-    let isEnabled: Bool
-    let action: () -> Void
-
-    func body(content: Content) -> some View {
-        if isEnabled {
-            content.gesture(TapGesture().onEnded { action() })
-        } else {
-            content
         }
     }
 }

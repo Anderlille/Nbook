@@ -199,8 +199,10 @@ struct ThreadView: View {
         })
         .scrollDismissesKeyboard(.interactively)
         .scrollPosition($scrollPosition)
-        // Follows the finger while the back swipe is in flight.
+        // Follows the finger while the back swipe is in flight: the page slides right and shrinks
+        // a little, which is as close to the system's own pop transition as SwiftUI allows here.
         .offset(x: backDrag)
+        .scaleEffect(1 - min(backDrag / 1400, 0.06), anchor: .center)
         // An open reaction dock folds away once the reader scrolls or taps anywhere outside it.
         // Touch tracking is left out so a tap on the dock's own buttons isn't cancelled.
         .onScrollPhaseChange { _, phase in
