@@ -11,6 +11,7 @@ struct MessageThreadsView: View {
     @State private var hasLoadedOnce = false
     @State private var isVisible = false
     @State private var error: LoadFailure?
+    @State private var inFlight: Task<Void, Never>?
     @State private var query = ""
     @FocusState private var searchFocused: Bool
     @State private var memberSearch: (query: String, recipients: [MessageRecipient], error: LoadFailure?)?
@@ -190,7 +191,24 @@ struct MessageThreadsView: View {
     }
 
     private func load(force: Bool = false) async {
-        guard !isLoading else { return }
+        // The 30s poll and a pull-to-refresh must not collide: joining the request already in
+        // flight keeps the spinner open for the real duration instead of returning at once.
+        if let inFlight {
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask { await inFlight.value }
+                group.addTask { try? await Task.sleep(for: .seconds(6)) }
+                await group.next()
+                group.cancelAll()
+            }
+            return
+        }
+        let task = Task { @MainActor in await performLoad(force: force) }
+        inFlight = task
+        await task.value
+        inFlight = nil
+    }
+
+    private func performLoad(force: Bool) async {
         isLoading = true
         defer { isLoading = false }
         error = nil
