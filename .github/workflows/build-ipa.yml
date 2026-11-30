@@ -126,10 +126,11 @@ jobs:
         env:
           BUNDLE_ID: ${{ inputs.bundle_id }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           BUNDLE="${BUNDLE_ID:-com.mie.nodeseek}"
           echo "Bundle ID：$BUNDLE"
 
+          set +e
           xcodebuild \
             -project NodeSeek.xcodeproj \
             -scheme NodeSeek \
@@ -139,7 +140,18 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO \
-            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE"
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE" 2>&1 | tee build.log
+          STATUS=${PIPESTATUS[0]}
+          set -e
+
+          # 失败时把编译错误单独打在最末尾，免得每次都要往上翻几千行。
+          if [[ $STATUS -ne 0 ]]; then
+            echo
+            echo "==================== 编译错误 ===================="
+            grep -E "error:" build.log | sed 's/^.*\///' | sort -u | head -40 || true
+            echo "=================================================="
+          fi
+          exit $STATUS
 
       - name: Package the IPA
         id: package
