@@ -49,7 +49,8 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .relaxed: 22
         case .compact: 14
-        case .fine: 10
+        // 精巧 keeps the shipped corner radius; only the spacing tightens.
+        case .fine: 22
         case .dense: 0
         }
     }
@@ -96,7 +97,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .relaxed: 20
         case .compact: 14
-        case .fine: 10
+        case .fine: 20
         case .dense: 0
         }
     }
