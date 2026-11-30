@@ -71,12 +71,19 @@ public enum MarkdownBlock: Equatable, Sendable {
                 flush(); result.append(.vote(id))
             } else if trimmed.isEmpty { flush() }
             else {
-                let images = line.matches(of: embeddedContentRule)
+                // An introduction or signature pasted as HTML still shows its pictures.
+                let expanded = line.contains("<img")
+                    ? line.replacingOccurrences(
+                        of: #"<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["'][^>]*>"#,
+                        with: "![图片]($1)",
+                        options: .regularExpression)
+                    : line
+                let images = expanded.matches(of: embeddedContentRule)
                 if images.isEmpty { text.append(line) }
                 else {
-                    var start = line.startIndex
+                    var start = expanded.startIndex
                     for match in images {
-                        text.append(String(line[start..<match.range.lowerBound])); flush()
+                        text.append(String(expanded[start..<match.range.lowerBound])); flush()
                         if let image = match.bracketed ?? match.bare, let url = URL(string: String(image)) {
                             result.append(.image(alt: String(match.alt ?? ""), url: url))
                         } else if let source = match.widget {
@@ -87,7 +94,7 @@ public enum MarkdownBlock: Equatable, Sendable {
                         }
                         start = match.range.upperBound
                     }
-                    text.append(String(line[start...]))
+                    text.append(String(expanded[start...]))
                 }
             }
             index += 1

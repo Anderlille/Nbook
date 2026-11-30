@@ -61,6 +61,38 @@ public enum ForumSignature {
         if isBlock { startLine(in: &result) }
     }
 
+    /// The pictures a signature embeds. `attributed` walks text only, so images are collected
+    /// separately and drawn under it.
+    public static func images(_ html: String, baseURL: URL) -> [URL] {
+        let byteCount = html.utf8.count
+        guard byteCount > 0, let length = Int32(exactly: byteCount) else { return [] }
+        let options = HTML_PARSE_NONET.rawValue | HTML_PARSE_NOERROR.rawValue | HTML_PARSE_NOWARNING.rawValue
+        guard let document = htmlReadMemory(html, length, nil, "UTF-8", Int32(options)) else { return [] }
+        defer { xmlFreeDoc(document) }
+        var urls: [URL] = []
+        if let root = xmlDocGetRootElement(document) {
+            collectImages(root, baseURL: baseURL, into: &urls)
+        }
+        return urls
+    }
+
+    private static func collectImages(_ node: xmlNodePtr, baseURL: URL, into urls: inout [URL]) {
+        if node.pointee.type == XML_ELEMENT_NODE, let name = node.pointee.name,
+           String(cString: name).lowercased() == "img", let source = xmlGetProp(node, "src") {
+            defer { xmlFree(source) }
+            let target = String(cString: source).trimmingCharacters(in: .whitespacesAndNewlines)
+            if let url = URL(string: target, relativeTo: baseURL)?.absoluteURL,
+               let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme) {
+                urls.append(url)
+            }
+        }
+        var child = node.pointee.children
+        while let current = child {
+            collectImages(current, baseURL: baseURL, into: &urls)
+            child = current.pointee.next
+        }
+    }
+
     private static func startLine(in result: inout AttributedString) {
         if result.characters.last == " " { result.characters.removeLast() }
         if let last = result.characters.last, last != "\n" { result += AttributedString("\n") }

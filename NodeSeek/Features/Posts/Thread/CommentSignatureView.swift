@@ -8,13 +8,21 @@ struct CommentSignatureView: View {
 
     var body: some View {
         let signature = styledSignature
-        if !signature.characters.isEmpty {
+        let images = ForumSignature.images(html, baseURL: documentURL)
+        if !signature.characters.isEmpty || !images.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Rectangle().fill(Color.seekHairline).frame(height: 0.5)
                     .accessibilityHidden(true)
-                TextWithTrailingLabel(text: Text(signature).font(.subheadline), label: nil,
-                                      hasLinks: signature.runs.contains { $0.link != nil })
-                    .accessibilityIdentifier("comment-signature-\(floor)")
+                if !signature.characters.isEmpty {
+                    TextWithTrailingLabel(text: Text(signature).font(.subheadline), label: nil,
+                                          hasLinks: signature.runs.contains { $0.link != nil })
+                        .accessibilityIdentifier("comment-signature-\(floor)")
+                }
+                // Signatures often carry a banner from an image host; the text pass cannot hold it.
+                ForEach(images, id: \.self) { url in
+                    ForumImageView(url: url, alt: "")
+                        .frame(maxHeight: 180)
+                }
             }
         }
     }
