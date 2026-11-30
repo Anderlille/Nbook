@@ -177,13 +177,13 @@ struct ThreadView: View {
             .frame(maxWidth: SeekLayout.readableWidth).frame(maxWidth: .infinity)
             .padding(.horizontal, SeekLayout.gutter).padding(.vertical, 12)
         }
-        // Swiping right goes back from anywhere on the page. The guard leaves the system's own
-        // edge swipe alone so a gesture never pops twice.
+        // Swiping right goes back from the left edge band only; across the whole page it fired by
+        // accident. The guard leaves the system's own edge swipe alone so a gesture never pops twice.
         .gesture(PageSwipe(direction: .right,
                            isEnabled: canSwipeBack,
                            threshold: 48,
                            leadingEdgeGuard: 24,
-                           leadingBandFraction: 1,
+                           leadingBandFraction: 0.15,
                            onMove: { distance in
                                backDrag = max(0, distance)
                            }) { completed in
