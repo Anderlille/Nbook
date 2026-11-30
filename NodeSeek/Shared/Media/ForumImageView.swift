@@ -78,44 +78,16 @@ struct ForumImageContent<Content: View>: View {
     }
 }
 
-/// A long screenshot is drawn at the column's width but clipped to a readable height, so one
-/// NodeQuality result cannot take over the whole page. Tapping still opens the full picture.
+/// Drawn the way the site draws it: the column's width, with the height following the picture.
 private struct ForumImageBody: View {
     let image: CGImage
     let label: String
 
-    private static let maximumHeight: CGFloat = 560
-    /// Anything past roughly two and a half screens is treated as a long screenshot.
-    private static let longImageRatio: CGFloat = 2.5
-
-    private var isLong: Bool {
-        guard image.width > 0 else { return false }
-        return CGFloat(image.height) / CGFloat(image.width) > Self.longImageRatio
-    }
-
     var body: some View {
-        if isLong {
-            // `fill` matches the column's width and overflows downwards, which `clipped` then cuts.
-            // `fit` inside the same frame would instead shrink the picture into a narrow strip.
-            picture
-                .scaledToFill()
-                .frame(height: Self.maximumHeight, alignment: .top)
-                .clipped()
-                .overlay(alignment: .bottom) {
-                    Text("长图 · 点按查看完整")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(Color.seekOnInk)
-                        .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(Color.black.opacity(0.55), in: .capsule)
-                        .padding(.bottom, 10)
-                }
-        } else {
-            picture.scaledToFit()
-        }
-    }
-
-    private var picture: some View {
-        Image(image, scale: 1, label: Text(verbatim: label)).resizable()
+        Image(image, scale: 1, label: Text(verbatim: label))
+            .resizable()
+            .scaledToFit()
+            .frame(maxWidth: .infinity)
     }
 }
 
