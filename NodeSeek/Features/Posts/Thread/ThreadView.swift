@@ -57,7 +57,6 @@ struct ThreadView: View {
     @State private var reactionToPrepare: (commentID: Int, reaction: CommentReaction)?
     @State private var pendingReaction: PendingReaction?
     @State private var showsReactionConfirmation = false
-    @State private var hasLoadedOnce = false
     @State private var actionError: String?
     @State private var showsActionError = false
     @State private var gallery: ImageGallery?
@@ -304,28 +303,7 @@ struct ThreadView: View {
                 }
             }
         }
-        .task(id: "\(post.id)|\(showsBlocked)|\(page)|\(refreshID)|\(account.revision)") {
-            // The cached copy is shown first, then refreshed: opening a thread within the cache
-            // window used to keep a stale comment list for up to a minute.
-            let force = !hasLoadedOnce
-            hasLoadedOnce = true
-            await load(force: force)
-        }
-        .task(id: post.id) {
-            // The site pushes new comments; without a socket the closest we get is a fast poll.
-            // It runs every 5s for the first two minutes, then backs off so a thread left open
-            // does not keep hammering the site.
-            var interval = Duration.seconds(5)
-            var ticks = 0
-            while !Task.isCancelled {
-                try? await Task.sleep(for: interval)
-                // Never refresh under an open editor or during another request.
-                guard !Task.isCancelled, !isLoading, error == nil, !isWritingReply else { continue }
-                await load(force: true)
-                ticks += 1
-                if ticks == 24 { interval = .seconds(20) }
-            }
-        }
+        .task(id: "\(post.id)|\(showsBlocked)|\(page)|\(refreshID)|\(account.revision)") { await load() }
         .menuRefreshable { await load(force: true) }
         .task(id: requestedCommentPage) {
             if let requestedCommentPage { await loadCommentPage(requestedCommentPage) }
