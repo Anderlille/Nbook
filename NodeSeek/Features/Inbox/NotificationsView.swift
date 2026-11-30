@@ -84,11 +84,12 @@ struct NotificationsView: View {
             }
             .frame(minHeight: 44)
 
-            HStack(spacing: 24) {
+            HStack(spacing: 12) {
                 ForEach(NotificationTab.allCases) { tab in
                     tabButton(tab)
                 }
             }
+            .padding(.bottom, 6)
         }
         .padding(.top, 8)
         .padding(.horizontal, SeekLayout.gutter)
@@ -120,7 +121,12 @@ struct NotificationsView: View {
             .foregroundStyle(isSelected ? Color.seekOnInk : .secondary)
             .padding(.horizontal, 14)
             .frame(minHeight: 36)
-            .background(isSelected ? Color.seekInk : Color.clear, in: .capsule)
+            .background(isSelected ? Color.seekInk : Color.seekCard, in: .capsule)
+            .overlay {
+                if !isSelected {
+                    Capsule().strokeBorder(Color.seekHairline, lineWidth: 0.5)
+                }
+            }
             .frame(minWidth: 44, alignment: .leading)
             .contentShape(.rect)
         }

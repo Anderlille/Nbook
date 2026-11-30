@@ -20,7 +20,6 @@ struct InboxPages: View {
                 }
             }
             .contentShape(.rect)
-            .clipped()
             .gesture(PageSwipe(direction: swipeDirection, onMove: { distance in
                 guard !reduceMotion else { return }
                 // Leave room for the unread row's short swipe action before moving the page.

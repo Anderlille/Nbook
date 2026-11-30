@@ -9,6 +9,9 @@ struct InboxRow: View {
     let isUnread: Bool
     @Environment(\.calendar) private var calendar
     @Environment(\.dynamicTypeSize) private var typeSize
+    @AppStorage(DisplaySettings.density) private var densityRaw = ForumDensity.relaxed.rawValue
+
+    private var density: ForumDensity { ForumDensity(rawValue: densityRaw) ?? .relaxed }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -30,14 +33,9 @@ struct InboxRow: View {
             }
             .frame(minHeight: 40, alignment: .center)
         }
-        // The list stays; the content sits in a bubble of its own.
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(Color.seekCard, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .strokeBorder(Color.seekHairline, lineWidth: 0.5)
-        }
+        // Same bubble as a feed card: the density setting drives radius and padding.
+        .padding(density.rowPadding)
+        .background(Color.seekCard, in: RoundedRectangle(cornerRadius: density.rowCornerRadius, style: .continuous))
         .contentShape(.rect)
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 52 }
         .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }
