@@ -79,13 +79,12 @@ struct MessageThreadsView: View {
     private var searchTerm: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private var searchSection: some View {
-        Section {
-            searchField
-                .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 4, trailing: 0))
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-        }
-        .listSectionSpacing(4)
+        // No Section wrapper: a plain list gives a section a large top inset, which showed up as
+        // a blank band above the field every time the list rebuilt.
+        searchField
+            .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 4, trailing: 0))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
     }
 
     private var searchField: some View {
