@@ -57,6 +57,7 @@ struct ThreadView: View {
     @State private var reactionToPrepare: (commentID: Int, reaction: CommentReaction)?
     @State private var pendingReaction: PendingReaction?
     @State private var showsReactionConfirmation = false
+    @State private var hasLoadedOnce = false
     @State private var actionError: String?
     @State private var showsActionError = false
     @State private var gallery: ImageGallery?
@@ -303,7 +304,22 @@ struct ThreadView: View {
                 }
             }
         }
-        .task(id: "\(post.id)|\(showsBlocked)|\(page)|\(refreshID)|\(account.revision)") { await load() }
+        .task(id: "\(post.id)|\(showsBlocked)|\(page)|\(refreshID)|\(account.revision)") {
+            // The cached copy is shown first, then refreshed: opening a thread within the cache
+            // window used to keep a stale comment list for up to a minute.
+            let force = !hasLoadedOnce
+            hasLoadedOnce = true
+            await load(force: force)
+        }
+        .task(id: post.id) {
+            // While the thread stays open, keep the comments close to the site's own freshness.
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(20))
+                // Never refresh under an open editor or during another request.
+                guard !Task.isCancelled, !isLoading, error == nil, !isWritingReply else { continue }
+                await load(force: true)
+            }
+        }
         .menuRefreshable { await load(force: true) }
         .task(id: requestedCommentPage) {
             if let requestedCommentPage { await loadCommentPage(requestedCommentPage) }
