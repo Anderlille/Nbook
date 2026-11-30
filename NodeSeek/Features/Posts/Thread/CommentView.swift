@@ -92,6 +92,7 @@ struct CommentView: View {
                         .foregroundStyle(Color.seekInk)
                         .lineLimit(1)
                     if isAuthor { CommentBadge(title: "楼主", tint: .seekGreen) }
+                    UserBadges(user: comment.poster)
                 }
                 .frame(minHeight: 30)
                 .contentShape(Rectangle().inset(by: -7))

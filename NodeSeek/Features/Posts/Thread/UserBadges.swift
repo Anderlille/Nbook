@@ -2,6 +2,9 @@ import NodeSeekCore
 import SwiftUI
 
 /// Level and role badges for a poster, drawn with the same chip the thread already uses for 楼主.
+///
+/// The site decides what a badge says: every entry in `roles` is drawn as-is, so 管理, 版主,
+/// 交易中介, 禁言 or 已停用 all appear without the app naming them individually.
 struct UserBadges: View {
     let user: ForumUser
     var showsLevel = true
@@ -17,8 +20,14 @@ struct UserBadges: View {
         if showsLevel, let level = user.level {
             result.append(Badge(id: "level", title: "Lv \(level)", tint: .seekGreen))
         }
+        // The site's own label for this poster, e.g. 楼主. The reply header already draws that
+        // one for the thread's author, so it is skipped here.
+        if let info = user.info?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !info.isEmpty, info != "楼主" {
+            result.append(Badge(id: "info", title: info, tint: .seekGreen))
+        }
         for (index, role) in (user.roles ?? []).enumerated() {
-            let title = (role.displayText ?? role.name).trimmingCharacters(in: .whitespacesAndNewlines)
+            let title = roleTitle(role)
             guard !title.isEmpty else { continue }
             result.append(Badge(id: "role-\(index)", title: title, tint: tint(for: role)))
         }
@@ -35,6 +44,22 @@ struct UserBadges: View {
             .fixedSize()
         }
     }
+
+    /// The site usually sends a label; a bare slug is translated when it is a known one.
+    private func roleTitle(_ role: ForumRole) -> String {
+        let text = (role.displayText ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !text.isEmpty { return text }
+        return Self.fallbackTitles[role.name.lowercased()] ?? role.name
+    }
+
+    private static let fallbackTitles: [String: String] = [
+        "admin": "管理",
+        "moderator": "版主",
+        "dev": "开发者",
+        "middleman": "中介",
+        "trader": "中介",
+        "sponsor": "赞助",
+    ]
 
     /// Moderation and account states read as warnings; everything else is an ordinary badge.
     private func tint(for role: ForumRole) -> Color {
