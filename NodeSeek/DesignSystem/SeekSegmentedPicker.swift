@@ -18,16 +18,11 @@ struct SeekSegmentedPicker<Value: Hashable>: View {
                 ForEach(options, id: \.self) { option in
                     Button { selection = option } label: {
                         Text(label(option)).font(.subheadline.weight(.semibold))
-                            .foregroundStyle(selection == option ? Color.seekInk : .secondary)
+                            .foregroundStyle(selection == option ? Color.seekOnInk : .secondary)
                             .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 44)
-                            // Every segment keeps a visible frame, so the tap target is obvious
-                            // and as tall as a finger.
-                            .background(selection == option ? Color.seekCard : Color.seekCard.opacity(0.5), in: .capsule)
-                            .overlay {
-                                if selection != option {
-                                    Capsule().strokeBorder(Color.seekHairline, lineWidth: 0.5)
-                                }
-                            }
+                            // Only the chosen segment is filled; an outline on the others made both
+                            // look selected.
+                            .background(selection == option ? Color.seekInk : Color.clear, in: .capsule)
                             .contentShape(.capsule)
                     }
                     .buttonStyle(.seekRow)
