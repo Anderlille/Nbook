@@ -333,8 +333,9 @@ struct FeedView: View {
         }
         // The pinned bar only unfolds when it is tapped; a pull-to-refresh must not open it.
         .onChange(of: pinnedPosts.map(\.id)) { _, _ in
-            // A different board's pinned posts start folded again.
-            showsPinnedPosts = false
+            // A different board's pinned posts start folded again. Animated, because an instant
+            // collapse made the pinned bar jump to its new place with no transition.
+            withAnimation(.smooth(duration: 0.28)) { showsPinnedPosts = false }
         }
 
         .onAppear { isSearchFocused = false }
