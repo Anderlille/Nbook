@@ -5,8 +5,6 @@ import SwiftUI
 struct NotificationsView: View {
     var desktopTab: NotificationTab? = nil
     @Environment(AccountSession.self) private var account
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var indicator
     @State private var selection = NotificationTab.messages
     @State private var isMarkingRead = false
     @State private var confirmsRead = false

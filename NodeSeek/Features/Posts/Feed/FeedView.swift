@@ -359,9 +359,6 @@ struct FeedView: View {
     /// one that unfolds over the feed.
     private var showsSearchScope: Bool { isSearch || isSearchExpanded || !submittedQuery.isEmpty }
 
-    /// Member rows are links; the fold-the-search tap must not swallow their taps.
-    private var showsMemberResults: Bool { searchScope == .users && !submittedQuery.isEmpty }
-
     /// Chooses whether the field above looks through posts or members.
     private var searchCategoryTitle: String {
         searchCategory.isEmpty ? "全部板块" : (categories.items.first { $0.id == searchCategory }?.title ?? searchCategory)
