@@ -14,6 +14,8 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
     @ViewBuilder let row: (Item) -> Row
     @Environment(AccountSession.self) private var account
     @State private var isRefreshing = false
+    /// Guards the silent pull-to-refresh from firing again while the pull is still held.
+    @State private var pullArmed = true
     @State private var showsVerification = false
 
     var body: some View {
@@ -45,10 +47,20 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
         .accessibilityHidden(!isSelected)
         .scrollContentBackground(.hidden)
         .readableContentMargins()
-        .refreshable {
-            isRefreshing = true
-            defer { isRefreshing = false }
-            await reload()
+        // Pulling past the top refreshes without the system spinner or the blank band it leaves.
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top
+        } action: { _, offset in
+            if offset < -60, pullArmed, !isBusy {
+                pullArmed = false
+                isRefreshing = true
+                Task {
+                    await reload()
+                    isRefreshing = false
+                }
+            } else if offset > -8 {
+                pullArmed = true
+            }
         }
         .background {
             if isSelected {
