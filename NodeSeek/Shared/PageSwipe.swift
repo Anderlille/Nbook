@@ -53,9 +53,15 @@ struct PageSwipe: UIGestureRecognizerRepresentable {
         let translation = recognizer.translation(in: recognizer.view)
         let distance = direction.distance(translation)
         switch recognizer.state {
+        case .began:
+            // Belt and braces: remember where the finger landed so a move that slipped past the
+            // delegate check can still be ignored.
+            context.coordinator.recordStart(recognizer)
         case .changed:
+            guard context.coordinator.startsInsideBand(recognizer) else { return }
             onMove?(distance)
         case .ended:
+            guard context.coordinator.startsInsideBand(recognizer) else { onEnd(false); return }
             onEnd(distance >= threshold && distance > abs(translation.y))
         case .cancelled:
             onEnd(false)
@@ -68,11 +74,29 @@ struct PageSwipe: UIGestureRecognizerRepresentable {
         var direction: Direction
         var leadingEdgeGuard: CGFloat
         var leadingBandFraction: CGFloat
+        private var startX: CGFloat?
 
         init(direction: Direction, leadingEdgeGuard: CGFloat = 0, leadingBandFraction: CGFloat = 1) {
             self.direction = direction
             self.leadingEdgeGuard = leadingEdgeGuard
             self.leadingBandFraction = leadingBandFraction
+        }
+
+        /// The band never grows past a thumb's reach, whatever the screen width.
+        private func bandLimit(_ view: UIView?) -> CGFloat {
+            guard let view, view.bounds.width > 0 else { return 48 }
+            return min(view.bounds.width * leadingBandFraction, 48)
+        }
+
+        func recordStart(_ recognizer: UIPanGestureRecognizer) {
+            startX = recognizer.location(in: recognizer.view).x
+        }
+
+        func startsInsideBand(_ recognizer: UIPanGestureRecognizer) -> Bool {
+            guard leadingBandFraction < 1 else { return true }
+            let limit = bandLimit(recognizer.view)
+            let x = startX ?? recognizer.location(in: recognizer.view).x
+            return x <= limit
         }
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -88,7 +112,7 @@ struct PageSwipe: UIGestureRecognizerRepresentable {
                 // would pop the stack twice.
                 if leadingEdgeGuard > 0, x < leadingEdgeGuard { return false }
                 // Keep the gesture near the left without claiming the whole page.
-                if leadingBandFraction < 1, x > view.bounds.width * leadingBandFraction { return false }
+                if leadingBandFraction < 1, x > bandLimit(view) { return false }
             }
             // Leave horizontal Markdown scrolling and text editing to the control under the finger.
             var current = touch.view
