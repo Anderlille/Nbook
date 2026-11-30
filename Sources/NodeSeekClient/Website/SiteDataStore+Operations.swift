@@ -16,14 +16,8 @@ extension SiteDataStore {
 
     public func key(for resource: WebsiteResource) -> SiteRequestKey { requestKey(kind: "json", path: resource.path) }
 
-    public func key(for document: WebsiteDocument) -> SiteRequestKey { requestKey(kind: "document", path: document.url.absoluteString) }
-
     public func load<Value: Decodable>(_ resource: WebsiteResource, force: Bool = false) async throws -> Value {
         try await json(path: resource.path, requiresLogin: resource.requiresLogin, force: force)
-    }
-
-    public func load<Value: Decodable>(_ document: WebsiteDocument, force: Bool = false) async throws -> Value {
-        try await self.document(document.url, extraction: document.extraction, force: force)
     }
 
     public func perform<Value: Decodable>(_ action: WebsiteAction, userID: Int, affectedPostID: Int? = nil) async throws -> Value {

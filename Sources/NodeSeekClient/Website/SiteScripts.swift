@@ -63,29 +63,6 @@ enum SiteScripts {
     return JSON.stringify({...post, views: String(post.views), comments: post.comments.filter(c => !c.blocked)});
     """#
 
-    static let article = #"""
-    const openingPost = window.__config__?.postData?.comments?.find(comment => comment.floorIndex === 0);
-    if (typeof openingPost?.markdown === 'string' && openingPost.markdown.trim()) {
-        return JSON.stringify(openingPost.markdown);
-    }
-    const root = document.querySelector('article.post-content') ?? document.querySelector('article')
-        ?? document.querySelector('#nsk-body-left-block, #nsk-frame-block');
-    if (!root) throw new Error('官网暂未返回页面内容');
-    root.querySelectorAll('script,style,.user-card').forEach(e => e.remove());
-    root.querySelectorAll('a[href]').forEach(a => {
-        const url = URL.parse(a.getAttribute('href'), location.href);
-        if (url && ['https:', 'http:'].includes(url.protocol)) {
-            a.replaceWith(document.createTextNode('[' + a.textContent.trim() + '](' + url.href + ')'));
-        }
-    });
-    const markdown = [...root.querySelectorAll('h1,h2,h3,p,li')].map(e => {
-        const text = e.textContent.trim();
-        return text ? (/^H/.test(e.tagName) ? '## ' : e.tagName === 'LI' ? '- ' : '') + text : '';
-    }).filter(Boolean).join('\n\n');
-    if (!markdown) throw new Error('官网暂未返回页面内容');
-    return JSON.stringify(markdown);
-    """#
-
     private static let postAccess = #"""
     const forumBody = document.querySelector('#nsk-body-left') ?? document.querySelector('#nsk-body');
     if (forumBody && !forumBody.querySelector('.nsk-post, .post-content')) {

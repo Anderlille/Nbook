@@ -65,11 +65,4 @@ final class ResourceLoader<Value: Decodable> {
             try await website.load(resource, force: force)
         }
     }
-
-    func load(_ website: SiteDataStore, _ document: WebsiteDocument, force: Bool = false) async {
-        let key = website.key(for: document)
-        await load(key: key, cached: website.cached(key: key)) {
-            try await website.load(document, force: force)
-        }
-    }
 }
