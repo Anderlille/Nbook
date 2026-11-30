@@ -44,7 +44,6 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
         .listStyle(.plain)
         .accessibilityHidden(!isSelected)
         .scrollContentBackground(.hidden)
-        .scrollEdgeEffectStyle(.soft, for: .top)
         .readableContentMargins()
         .refreshable {
             isRefreshing = true
