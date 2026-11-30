@@ -59,8 +59,17 @@ struct InAppBrowser: View {
                         }
                         .accessibilityLabel("用 Safari 打开")
                     }
-                    ToolbarItem(placement: .bottomBar) {
+                    ToolbarItemGroup(placement: .bottomBar) {
+                        Button("后退", image: .inkBack) { page.goBack() }
+                            .disabled(!page.canGoBack)
+                            .accessibilityLabel("后退")
+                        Spacer()
+                        Button("前进", image: .inkNext) { page.goForward() }
+                            .disabled(!page.canGoForward)
+                            .accessibilityLabel("前进")
+                        Spacer()
                         Button("重新加载", image: .inkReloadPage) { page.reload() }
+                            .accessibilityLabel("重新加载")
                     }
                 }
                 .task { page.load(url) }
