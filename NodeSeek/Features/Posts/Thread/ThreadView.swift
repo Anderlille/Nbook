@@ -57,6 +57,8 @@ struct ThreadView: View {
     @State private var reactionToPrepare: (commentID: Int, reaction: CommentReaction)?
     @State private var pendingReaction: PendingReaction?
     @State private var showsReactionConfirmation = false
+    /// Follows the finger while the back swipe is in flight, so the page answers immediately.
+    @State private var backDrag: CGFloat = 0
     @State private var actionError: String?
     @State private var showsActionError = false
     @State private var gallery: ImageGallery?
@@ -177,14 +179,21 @@ struct ThreadView: View {
         }
         // The zoom transition's own swipe-back only commits after a long drag, so the page keeps
         // its own recogniser for a reliable back from anywhere.
-        .gesture(PageSwipe(direction: .right, threshold: 48) { completed in
-            if completed { dismiss() }
+        .gesture(PageSwipe(direction: .right, threshold: 48,
+                           onMove: { backDrag = max(0, $0) }) { completed in
+            if completed {
+                backDrag = 0
+                dismiss()
+            } else {
+                withAnimation(.snappy(duration: 0.2)) { backDrag = 0 }
+            }
         })
         .gesture(PageSwipe(direction: .left, isEnabled: authorID != nil && !isWritingReply) { completed in
             if completed, let authorID { openMember(.profile(authorID)) }
         })
         .scrollDismissesKeyboard(.interactively)
         .scrollPosition($scrollPosition)
+        .offset(x: backDrag)
         // An open reaction dock folds away once the reader scrolls or taps anywhere outside it.
         // Touch tracking is left out so a tap on the dock's own buttons isn't cancelled.
         .onScrollPhaseChange { _, phase in
