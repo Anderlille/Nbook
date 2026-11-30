@@ -145,18 +145,20 @@ struct CommentActionBar: View {
                 .modifier(DockItemReveal(isShown: revealsItems, order: 2))
             Button { setExpanded(false); onReply(false) } label: { CommentToolButtonLabel(symbol: .inkReply) }
                 .accessibilityLabel("回复")
-                .modifier(DockItemReveal(isShown: revealsItems, order: 1))
-            Group {
-                // With nothing beyond a quote, the quote sits beside reply; otherwise it joins the rest under ⋯.
-                if canEdit || canPin {
-                    Menu { moreMenuItems } label: { CommentToolButtonLabel(symbol: .inkReplyActions) }
-                        .accessibilityLabel("更多回复操作")
-                } else {
-                    Button { setExpanded(false); onReply(true) } label: { CommentToolButtonLabel(symbol: .inkQuoteReply) }
-                        .accessibilityLabel("引用回复")
+                // Quote moved here as a long press so the trailing slot can close the bar.
+                .contextMenu {
+                    Button("引用回复", image: .inkQuoteReply) { setExpanded(false); onReply(true) }
                 }
+                .modifier(DockItemReveal(isShown: revealsItems, order: 1))
+            if canEdit || canPin {
+                Menu { moreMenuItems } label: { CommentToolButtonLabel(symbol: .inkReplyActions) }
+                    .accessibilityLabel("更多回复操作")
+                    .modifier(DockItemReveal(isShown: revealsItems, order: 0))
             }
-            .modifier(DockItemReveal(isShown: revealsItems, order: 0))
+            // The trailing slot closes the dock instead of quoting.
+            Button { setExpanded(false) } label: { CommentToolButtonLabel(symbol: .inkClose) }
+                .accessibilityLabel("关闭操作条")
+                .modifier(DockItemReveal(isShown: revealsItems, order: 0))
         }
         .buttonStyle(.seekRow)
         .frame(height: DockMetrics.openHeight)
