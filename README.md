@@ -50,7 +50,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/readme/features-dark.png">
-    <img src="docs/readme/features.png" alt="读帖与回复、私信、我的、社区工具和网络检测五个页面" width="100%">
+    <img src="docs/readme/features.png" alt="读帖与回复、私信、我的和社区工具四个页面" width="100%">
   </picture>
 </p>
 
@@ -79,11 +79,6 @@
       <img src="docs/readme/icon-tools.png" width="44" alt=""><br>
       <b>社区工具</b><br>
       <sub>推荐阅读、抽奖、查找用户、管理记录和邀请。</sub>
-    </td>
-    <td width="33%" valign="top">
-      <img src="docs/readme/icon-dish.png" width="44" alt=""><br>
-      <b>网络检测</b><br>
-      <sub>测速、IP 类型、回程线路和流媒体，失败的项目可以单独重试。</sub>
     </td>
     <td width="33%" valign="top">
       <img src="docs/readme/icon-devices.png" width="44" alt=""><br>
@@ -122,7 +117,6 @@
 #### 社区工具
 
 - 用户搜索、关注 / 粉丝列表、等级和每日进度、邀请管理与购买、抽奖工具、推荐阅读、管理记录及合作商家目录。
-- 网络检测：测速、延迟、公网地址与 IP 类型、NAT、邮件端口、常用网站、按运营商测速、回程线路和流媒体试播，检测中途可取消，失败的项目可单独重试。另有本机 CPU 与存储性能测试。
 
 #### iPad、Mac 与辅助功能
 

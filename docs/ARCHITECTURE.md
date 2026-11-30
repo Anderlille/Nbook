@@ -13,4 +13,3 @@
 
 - **离线读帖。** 回复、编辑或置顶后，移除当前账号保存的该帖各页和旧列表。新发帖只影响列表和相关账号数据，原有帖子的正文仍可离线阅读。收藏或送鸡腿时，帖子列表仍可使用。内存和本机文件按同一规则处理，写操作返回前会等相关文件处理完毕。[缓存实现](../Sources/NodeSeekClient/Website/SiteDataStore.swift)、[离线重开测试](../Tests/NodeSeekClientTests/ThreadCacheTests.swift)
 - **从通知打开中间楼层。** Core 的 ThreadPages 保存已读到的连续页码，检查返回的帖子和页码，合并相邻页并去掉重复评论。它把新增的评论交回 ThreadView，页面据此更新图片和滚动位置。[分页规则](../Sources/NodeSeekCore/Posts/ThreadPages.swift)、[分页测试](../Tests/NodeSeekCoreTests/PinnedCommentsTests.swift)
-- **重试网络检测。** Client 的报告记录每个请求的原始测量，Core 的报告用于展示和决定还能重试哪些项。转换时保留已测出的速度和延迟。网站可访问性按站点合并结果。取消重试或切换网络时，保留上次已完成的站点和线路。如果重试时出口 IP 已改变，名单检测会按新地址重新查询。新增检测项时，在离线测试里走过首次成功、部分失败和再次尝试三种情况。[报告转换](../Sources/NodeSeekClient/Quality/LiveNetworkQualityTester.swift)、[检测测试](../Tests/NodeSeekClientTests/QualityIntegrationTests.swift)
