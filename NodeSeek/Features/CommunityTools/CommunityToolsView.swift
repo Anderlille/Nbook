@@ -15,6 +15,14 @@ struct CommunityToolsView: View {
                     .listRowInsets(CommunityMetrics.tilesRowInsets)
                     .listRowSeparator(.hidden)
 
+                imageLibraryEntry
+
+                Link(destination: URL(string: "https://seek.li/")!) {
+                    SeekRowLabel(title: "NodeSeek 邮箱", symbol: .inkPreviewMail, opensExternally: true)
+                }
+                .accessibilityIdentifier("community-row-mail")
+                .communityRowStyle()
+
                 NavigationLink(value: AppDestination.rulings(recordID: nil)) {
                     SettingsRowContent(
                         title: "管理记录",
@@ -83,6 +91,36 @@ struct CommunityToolsView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("community-featured-tiles")
+    }
+
+    @ViewBuilder
+    private var imageLibraryEntry: some View {
+        if let userID = account.user?.id {
+            NavigationLink(value: AppDestination.imageLibrary(userID: userID)) {
+                SettingsRowContent(
+                    title: "图片上传与管理",
+                    subtitle: "连接 NodeImage 图床，查看已上传的图片",
+                    symbol: .inkPhotoLibrary
+                )
+            }
+            .accessibilityIdentifier("community-row-image-library")
+            .communityRowStyle()
+        } else {
+            Button {
+                showsSignIn = true
+            } label: {
+                SettingsRowContent(
+                    title: "图片上传与管理",
+                    subtitle: "登录后可连接图床并管理上传记录",
+                    symbol: .inkPhotoLibrary,
+                    badge: (text: "需登录", active: false)
+                )
+                .contentShape(.rect)
+            }
+            .buttonStyle(.seekRow)
+            .accessibilityIdentifier("community-row-image-library")
+            .communityRowStyle()
+        }
     }
 
     @ViewBuilder

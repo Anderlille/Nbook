@@ -207,8 +207,17 @@ final class NodeImageLibraryViewTests: XCTestCase {
         XCTAssertTrue(myTab.waitForExistence(timeout: 8))
         myTab.tap()
 
-        // Wait for the signed-in identity header before checking whether "图片上传与管理" needs a scroll.
+        // Wait for the signed-in identity header before heading into 社区工具.
         XCTAssertTrue(app.staticTexts["测试用户"].waitForExistence(timeout: 5))
+        let tools = app.buttons["社区工具"].firstMatch
+        for _ in 0..<3 where !(tools.exists && tools.isHittable) {
+            app.swipeUp()
+        }
+        XCTAssertTrue(tools.waitForExistence(timeout: 5))
+        tools.tap()
+        XCTAssertTrue(ForumFixture.title("社区工具", in: app).waitForExistence(timeout: 5))
+
+        // 图片上传与管理 now lives here rather than in 我的.
         let management = app.buttons["图片上传与管理"].firstMatch
         for _ in 0..<3 where !(management.exists && management.isHittable) {
             app.swipeUp()

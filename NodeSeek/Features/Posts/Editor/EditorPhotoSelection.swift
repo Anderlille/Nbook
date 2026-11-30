@@ -57,7 +57,7 @@ struct EditorPhotoSelection: ViewModifier {
         do {
             let key = try NodeImageKeyStore.read(userID: user.id)
             guard NodeImageAPI.validKey(key) else {
-                throw SiteError.message("请到「我的」中的「图片上传与管理」连接 NodeImage 后再选图。")
+                throw SiteError.message("请到「社区工具」中的「图片上传与管理」连接 NodeImage 后再选图。")
             }
             let history = account.nodeImageHistory
             for photo in photos {

@@ -78,7 +78,7 @@
     <td width="33%" valign="top">
       <img src="docs/readme/icon-tools.png" width="44" alt=""><br>
       <b>社区工具</b><br>
-      <sub>推荐阅读、抽奖、管理记录和邀请。</sub>
+      <sub>推荐阅读、抽奖、图床管理、官方邮箱、管理记录和邀请。</sub>
     </td>
     <td width="33%" valign="top">
       <img src="docs/readme/icon-devices.png" width="44" alt=""><br>
