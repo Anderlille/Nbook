@@ -1,9 +1,3 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.png">
-    <img src="docs/readme/hero.png" alt="iNod：非官方 NodeSeek 客户端，支持 iPhone、iPad 和 Mac" width="100%">
-  </picture>
-</p>
 
 <p align="center">
   <a href="https://appdrop.app/d/uikx2q7ahi"><picture>
