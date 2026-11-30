@@ -34,6 +34,10 @@ struct InboxRow: View {
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
         .background(Color.seekCard, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(Color.seekHairline, lineWidth: 0.5)
+        }
         .contentShape(.rect)
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + 52 }
         .alignmentGuide(.listRowSeparatorTrailing) { $0[.trailing] }

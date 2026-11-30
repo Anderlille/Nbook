@@ -38,6 +38,8 @@ struct InlineStickerText: View {
             TimelineView(.animation(minimumInterval: 0.1, paused: reduceMotion || !animations.values.contains { $0.isAnimated })) { context in
                 TextWithTrailingLabel(text: rendered(prepared, at: context.date).font(font), label: trailingLabel,
                                       hasLinks: hasLinks)
+                    // Mentions are links; without this they inherit the grey button tint.
+                    .tint(Color.seekGreen)
                     .lineSpacing(lineSpacing)
                     .frame(maxWidth: expands ? .infinity : nil, alignment: .leading)
             }
@@ -54,6 +56,7 @@ struct InlineStickerText: View {
             let text = ForumText.attributed(markdown, baseURL: documentURL)
             TextWithTrailingLabel(text: Text(text).font(font), label: trailingLabel,
                                   hasLinks: text.runs.contains { $0.link != nil })
+                .tint(Color.seekGreen)
                 .lineSpacing(lineSpacing)
                 .frame(maxWidth: expands ? .infinity : nil, alignment: .leading)
         }

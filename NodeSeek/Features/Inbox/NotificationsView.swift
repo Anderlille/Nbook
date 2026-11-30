@@ -94,9 +94,7 @@ struct NotificationsView: View {
         .padding(.horizontal, SeekLayout.gutter)
         .frame(maxWidth: SeekLayout.columnWidth, alignment: .leading)
         .frame(maxWidth: .infinity)
-        .overlay(alignment: .bottom) {
-            Color.seekHairline.frame(height: 0.5)
-        }
+
     }
 
     private func tabButton(_ tab: NotificationTab) -> some View {
