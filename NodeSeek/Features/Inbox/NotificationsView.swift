@@ -91,7 +91,6 @@ struct NotificationsView: View {
                     tabButton(tab)
                 }
             }
-            .animation(reduceMotion ? nil : NotificationTab.animation(reduceMotion: false), value: selection)
         }
         .padding(.top, 8)
         .padding(.horizontal, SeekLayout.gutter)
@@ -106,7 +105,7 @@ struct NotificationsView: View {
         let isSelected = tab == selection
         let count = unreadCount(tab)
         return Button {
-            withAnimation(NotificationTab.animation(reduceMotion: reduceMotion)) { selection = tab }
+            selection = tab
         } label: {
             HStack(spacing: 5) {
                 Text(tab.rawValue)
