@@ -148,10 +148,25 @@ public actor ForumImageLoader {
                   let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
                     kCGImageSourceCreateThumbnailFromImageAlways: true,
                     kCGImageSourceCreateThumbnailWithTransform: true,
-                    kCGImageSourceThumbnailMaxPixelSize: key.size.maxPixels,
+                    kCGImageSourceThumbnailMaxPixelSize: Self.thumbnailMaxPixelSize(for: source, size: key.size),
                     kCGImageSourceShouldCacheImmediately: true
                   ] as CFDictionary) else { throw SiteError.message("图片暂时无法加载，请重试。") }
             return image
         }
+    }
+
+    /// Caps the width and the height separately instead of the longest side.
+    ///
+    /// A NodeQuality-style screenshot can be 1200 × 9000; capping its longest side at 1600 left it
+    /// 213 pixels wide, which then had to be blown back up to fill the column. Keeping the width
+    /// at up to 1200 and letting the height run to 6000 keeps the text in it readable.
+    private static func thumbnailMaxPixelSize(for source: CGImageSource, size: Size) -> Int {
+        guard size == .full else { return size.maxPixels }
+        guard let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
+              let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue,
+              width > 0, height > 0 else { return size.maxPixels }
+        let scale = min(1, 1200 / width, 6000 / height)
+        return max(1, Int((max(width, height) * scale).rounded()))
     }
 }
