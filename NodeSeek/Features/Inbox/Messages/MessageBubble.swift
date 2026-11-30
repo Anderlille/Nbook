@@ -1,5 +1,6 @@
 import NodeSeekCore
 import SwiftUI
+import UIKit
 
 struct MessageBubble: View {
     let message: DirectMessage
@@ -7,6 +8,7 @@ struct MessageBubble: View {
     let date: Date?
     let joinsPrevious: Bool
     let joinsNext: Bool
+    var onQuote: ((DirectMessage) -> Void)?
 
     var body: some View {
         Group {
@@ -28,6 +30,12 @@ struct MessageBubble: View {
                 .overlay { Color.clear.accessibilityElement().accessibilityIdentifier("message-\(message.id)") }
                 #endif
         }
+        .contextMenu {
+            Button("复制", image: .inkCopyLink) { UIPasteboard.general.string = message.content }
+            if let onQuote {
+                Button("引用", image: .inkQuoteReply) { onQuote(message) }
+            }
+        }
         .frame(maxWidth: 500, alignment: own ? .trailing : .leading)
         .frame(maxWidth: .infinity, alignment: own ? .trailing : .leading)
         .padding(own ? .leading : .trailing, 52)
@@ -41,7 +49,11 @@ struct MessageBubble: View {
 
     private var time: Text? {
         guard !message.createdAt.isEmpty else { return nil }
-        let text = date.map { Text($0, format: .dateTime.hour().minute()) } ?? Text(verbatim: message.createdAt)
+        var text = date.map { Text($0, format: .dateTime.hour().minute()) } ?? Text(verbatim: message.createdAt)
+        // Only the sender cares whether the other side has opened it.
+        if own, !joinsNext {
+            text = text + Text(verbatim: message.viewed ? " · 已读" : " · 未读")
+        }
         return text.font(.caption).foregroundStyle(.secondary)
     }
 

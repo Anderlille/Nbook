@@ -4,6 +4,7 @@ import SwiftUI
 struct ConversationTimeline: View {
     let messages: [DirectMessage]
     let userID: Int
+    var onQuote: ((DirectMessage) -> Void)?
     @Environment(\.calendar) private var calendar
 
     var body: some View {
@@ -25,7 +26,7 @@ struct ConversationTimeline: View {
                         .accessibilityAddTraits(.isHeader)
                 }
                 MessageBubble(message: message, own: message.senderID == userID, date: date,
-                              joinsPrevious: joinsPrevious, joinsNext: joinsNext)
+                              joinsPrevious: joinsPrevious, joinsNext: joinsNext, onQuote: onQuote)
                     .padding(.top, joinsPrevious ? 2 : (index == 0 ? 0 : 6))
                     .id(message.id)
             }

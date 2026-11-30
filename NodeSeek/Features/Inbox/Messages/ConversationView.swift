@@ -34,7 +34,9 @@ struct ConversationView: View {
                         retry: { await refreshManually() }) { data in
             ScrollViewReader { proxy in
                 ScrollView {
-                    ConversationTimeline(messages: data.items, userID: userID)
+                    ConversationTimeline(messages: data.items, userID: userID) { quoted in
+                        quote(quoted)
+                    }
                 }
                 .defaultScrollAnchor(.bottom)
                 .defaultScrollAnchor(isNearBottom ? .bottom : .top, for: .sizeChanges)
@@ -163,6 +165,18 @@ struct ConversationView: View {
         } catch {
             if loadID == nil, account.revision == revision, !Task.isCancelled { self.error = LoadFailure(error) }
         }
+    }
+
+    /// Puts the quoted message above the draft, the way the site's own editor does.
+    private func quote(_ message: DirectMessage) {
+        let body = message.content.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty else { return }
+        let quoted = body.split(separator: "\n", omittingEmptySubsequences: false)
+            .map { "> \($0)" }
+            .joined(separator: "\n")
+        draft.content = draft.content.isEmpty ? quoted + "\n\n" : quoted + "\n\n" + draft.content
+        MessageDraftStore.save(draft, ownerID: userID, peerID: peer.id)
+        isFocused = true
     }
 
     private func attachImage(_ url: URL) {

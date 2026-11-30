@@ -232,10 +232,13 @@ struct FeedView: View {
                     topMargin(visualHeight: verticalMargin)
                 }
                 if showsSearchScope {
-                    searchScopePicker
-                        .listRowSeparator(.hidden)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 2, leading: SeekLayout.gutter, bottom: 8, trailing: SeekLayout.gutter))
+                    HStack(spacing: 8) {
+                        searchScopePicker
+                        if searchScope == .posts { searchCategoryMenu }
+                    }
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 2, leading: SeekLayout.gutter, bottom: 8, trailing: SeekLayout.gutter))
                 }
                 if showsSearchScope, searchScope == .users {
                     if submittedQuery.isEmpty {
@@ -359,6 +362,34 @@ struct FeedView: View {
     private var showsMemberResults: Bool { searchScope == .users && !submittedQuery.isEmpty }
 
     /// Chooses whether the field above looks through posts or members.
+    private var searchCategoryTitle: String {
+        category.isEmpty ? "全部板块" : (categories.items.first { $0.id == category }?.title ?? category)
+    }
+
+    /// Picks the board the search runs in, right beside the 帖子/用户 switch.
+    private var searchCategoryMenu: some View {
+        Menu {
+            Button("全部板块") { category = "" }
+            ForEach(categories.items) { item in
+                Button(item.title) { category = item.id }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(searchCategoryTitle)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.bold))
+            }
+            .foregroundStyle(Color.seekInk)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(Color.seekCard.opacity(0.5), in: .capsule)
+            .overlay(Capsule().strokeBorder(Color.seekHairline, lineWidth: 0.5))
+        }
+        .accessibilityLabel("选择搜索板块")
+    }
+
     private var searchScopePicker: some View {
         SeekSegmentedPicker(title: "搜索范围", selection: $searchScope,
                             options: FeedSearchScope.allCases, label: \.title)
