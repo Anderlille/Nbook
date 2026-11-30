@@ -5,9 +5,19 @@ import WebKit
 public enum SitePage {
     /// `persistent: false` gives a throwaway session: its own cookie jar, nothing written to disk,
     /// and nothing shared with the app's own web view.
+    /// One throwaway jar for the whole app run. A fresh store per page also threw away the network
+    /// cache, which made every external link load from scratch.
+    private static let throwawayStore = WKWebsiteDataStore.nonPersistent()
+
+    /// Clears that jar when the browser closes, so nothing carries over between visits.
+    public static func clearThrowawayStore() async {
+        await throwawayStore.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
+                                        modifiedSince: .distantPast)
+    }
+
     public static func make(contentRules: WKContentRuleList? = nil, persistent: Bool = true) -> WebPage {
         var configuration = WebPage.Configuration()
-        configuration.websiteDataStore = persistent ? WKWebsiteDataStore.default() : WKWebsiteDataStore.nonPersistent()
+        configuration.websiteDataStore = persistent ? WKWebsiteDataStore.default() : throwawayStore
         if let contentRules { configuration.userContentController.add(contentRules) }
         return WebPage(configuration: configuration)
     }

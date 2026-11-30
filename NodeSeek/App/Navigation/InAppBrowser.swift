@@ -43,15 +43,21 @@ struct InAppBrowser: View {
     var body: some View {
         NavigationStack {
             WebView(page)
-                .scrollEdgeEffectStyle(.soft, for: .top)
+                .background(Color.seekCanvas)
                 .overlay(alignment: .top) {
                     if page.isLoading { ProgressView(value: page.estimatedProgress).tint(.seekGreen) }
                 }
                 .navigationTitle(page.url?.host() ?? url.host() ?? "网页")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("完成") { dismiss() }
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("关闭") { dismiss() }
+                    }
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("用 Safari 打开", image: .inkOpenExternal) {
+                            UIApplication.shared.open(page.url ?? url)
+                        }
+                        .accessibilityLabel("用 Safari 打开")
                     }
                     ToolbarItem(placement: .bottomBar) {
                         Button("重新加载", image: .inkReloadPage) { page.reload() }
@@ -62,8 +68,7 @@ struct InAppBrowser: View {
         .onDisappear {
             // Nothing survives a throwaway visit, so the next link starts from a clean slate.
             guard !url.belongsToNodeSeek else { return }
-            WKWebsiteDataStore.nonPersistent().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
-                                                          modifiedSince: .distantPast) { }
+            Task { await SitePage.clearThrowawayStore() }
         }
     }
 }
