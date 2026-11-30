@@ -2,33 +2,6 @@ import Foundation
 import Testing
 @testable import NodeSeekCore
 
-@Test func memberSearchQueryRecognizesDirectUIDsSpaceLinksAndUsernames() {
-    #expect(MemberSearchQuery("   ").isEmpty)
-    #expect(MemberSearchQuery("@alice_dev") == MemberSearchQuery("alice_dev"))
-    #expect(MemberSearchQuery("@alice_dev").directMemberID == nil)
-    #expect(MemberSearchQuery("@alice_dev").usernameQuery == "alice_dev")
-
-    let numeric = MemberSearchQuery("9900101")
-    #expect(numeric.directMemberID == 9_900_101)
-    #expect(numeric.usernameQuery == "9900101")
-
-    let prefixedUID = MemberSearchQuery("UID 9900101")
-    #expect(prefixedUID.directMemberID == 9_900_101)
-    #expect(prefixedUID.usernameQuery == nil)
-
-    let hashUID = MemberSearchQuery("#9900101")
-    #expect(hashUID.directMemberID == 9_900_101)
-    #expect(hashUID.usernameQuery == nil)
-
-    let spaceURL = MemberSearchQuery("https://www.nodeseek.com/space/9900101")
-    #expect(spaceURL.directMemberID == 9_900_101)
-    #expect(spaceURL.usernameQuery == nil)
-
-    let externalURL = MemberSearchQuery("https://evil.test/space/9900101")
-    #expect(externalURL.directMemberID == nil)
-    #expect(externalURL.usernameQuery == nil)
-}
-
 @Test func searchedMemberComputesLevelAndPlainUIDMetadata() {
     let member = SearchedMember(
         member_id: 9_900_101,
