@@ -6,6 +6,7 @@ struct SearchedMemberRow: View {
     let member: SearchedMember
     let isCurrentUser: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
+    @AppStorage(DisplaySettings.density) private var density: ForumDensity = .relaxed
 
     private var avatarURL: URL {
         NodeSeekRoute.origin.appending(path: "avatar/\(member.id).png")
@@ -27,6 +28,9 @@ struct SearchedMemberRow: View {
             }
         }
         .frame(minHeight: CommunityMetrics.avatarSize)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Color.seekCard, in: RoundedRectangle(cornerRadius: density.rowCornerRadius, style: .continuous))
     }
 
     private var detailStack: some View {

@@ -36,7 +36,7 @@ struct FeedMemberSearchResults: View {
                             SearchedMemberRow(member: member, isCurrentUser: member.id == account.user?.id)
                         }
                         .accessibilityIdentifier("searched-member-\(String(member.id))")
-                        .communityRowStyle(separatorInset: CommunityMetrics.avatarSeparatorInset)
+                        .postCardRow()
                     }
                 }
             } else {

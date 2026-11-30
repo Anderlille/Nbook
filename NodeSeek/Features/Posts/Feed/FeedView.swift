@@ -176,11 +176,11 @@ struct FeedView: View {
     }
 
     private func openSearch() {
-        withAnimation(searchAnimation) {
-            isSearchExpanded = true
-        } completion: {
-            if isSearchExpanded { isSearchFocused = true }
-        }
+        // Focus in the same run loop as the expansion: the old code waited for a 0.25s animation
+        // to finish before asking for the keyboard, and the list re-layout on top of that made it
+        // feel like a second and a half.
+        isSearchExpanded = true
+        isSearchFocused = true
     }
 
     private func closeSearch() {
