@@ -40,6 +40,9 @@ struct MessageThreadsView: View {
                 }
             }
             .navigationLinkIndicatorVisibility(.hidden)
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 4, leading: SeekLayout.gutter, bottom: 4, trailing: SeekLayout.gutter))
         }
         .scrollDismissesKeyboard(.interactively)
         .onChange(of: isSelected) { _, selected in

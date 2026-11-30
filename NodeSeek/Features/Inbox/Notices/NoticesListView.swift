@@ -35,6 +35,9 @@ struct NoticesListView: View {
                          date: item.date, isUnread: !notice.viewed)
             }
             .buttonStyle(.plain)
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 4, leading: SeekLayout.gutter, bottom: 4, trailing: SeekLayout.gutter))
             .contextMenu {
                 Button("查看作者主页", image: .inkProfile) { openMember(.profile(notice.authorID)) }
             }

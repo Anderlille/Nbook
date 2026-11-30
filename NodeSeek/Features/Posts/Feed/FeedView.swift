@@ -42,6 +42,9 @@ struct FeedView: View {
     @State private var loadedKey: SiteRequestKey?
     @State private var loadedRefreshID: UUID?
     @State private var showsCategories = false
+    /// The board a search runs in, kept apart from the feed's own board.
+    @State private var searchCategory = ""
+    @State private var picksSearchCategory = false
     /// Pinned posts stay folded until the reader pulls the list down or taps the bar.
     @State private var showsPinnedPosts = false
     @State private var isSearchExpanded = false
@@ -151,8 +154,9 @@ struct FeedView: View {
         } message: { failure in
             Text(failure.message)
         }
-        .sheet(isPresented: $showsCategories) {
-            CategoryPicker(selection: $category, sort: showsSortInCategoryPicker ? $sort : nil)
+        .sheet(isPresented: $showsCategories, onDismiss: { picksSearchCategory = false }) {
+            CategoryPicker(selection: picksSearchCategory ? $searchCategory : $category,
+                           sort: showsSortInCategoryPicker ? $sort : nil)
         }
         .sheet(isPresented: $showsEditor) {
             ForumEditorView(request: .init(mode: .newPost, seed: EditorDraft(category: category.isEmpty ? "daily" : category))) { result in
@@ -360,7 +364,7 @@ struct FeedView: View {
 
     /// Chooses whether the field above looks through posts or members.
     private var searchCategoryTitle: String {
-        category.isEmpty ? "全部板块" : (categories.items.first { $0.id == category }?.title ?? category)
+        searchCategory.isEmpty ? "全部板块" : (categories.items.first { $0.id == searchCategory }?.title ?? searchCategory)
     }
 
     private var searchScopePicker: some View {
@@ -528,6 +532,7 @@ struct FeedView: View {
     private var categoryIconButton: some View {
         let size = min(actionSymbolSize, 32)
         return Button {
+            picksSearchCategory = true
             showsCategories = true
         } label: {
             Image(.inkAllBoards)
@@ -564,7 +569,7 @@ struct FeedView: View {
     private func route(page: Int) -> NodeSeekRoute {
         if recommended { return .recommended(page: page) }
         if submittedQuery.isEmpty { return .feed(category: category, sort: sort, page: page) }
-        return .search(query: submittedQuery, category: category, sort: sort, page: page)
+        return .search(query: submittedQuery, category: searchCategory, sort: sort, page: page)
     }
 
     /// One page of results, straight from the site. Multi-word lookups used to fan out into

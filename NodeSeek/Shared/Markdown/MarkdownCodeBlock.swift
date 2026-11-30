@@ -17,10 +17,13 @@ struct MarkdownCodeBlock: View {
             line(.caption)
             line(.caption2)
             line(.system(size: 9, design: .monospaced))
+            line(.system(size: 8, design: .monospaced))
+            line(.system(size: 7, design: .monospaced))
+            line(.system(size: 6, design: .monospaced))
+            // Only a block too wide even at 6pt scrolls sideways.
             ScrollView(.horizontal) {
-                line(.system(size: 9, design: .monospaced))
+                line(.system(size: 6, design: .monospaced))
             }
-            .scrollIndicators(.hidden)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
