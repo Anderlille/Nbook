@@ -105,38 +105,41 @@ struct NotificationsView: View {
 
     private func tabButton(_ tab: NotificationTab) -> some View {
         let isSelected = tab == selection
-        let isUnread = hasUnread(tab)
+        let count = unreadCount(tab)
         return Button {
             withAnimation(NotificationTab.animation(reduceMotion: reduceMotion)) { selection = tab }
         } label: {
-            Text(tab.rawValue)
-                .font(.headline.weight(isSelected ? .semibold : .regular))
-                .foregroundStyle(isSelected ? Color.seekInk : .secondary)
-                .frame(minHeight: 44)
-                .overlay(alignment: .bottom) {
-                    if isSelected {
-                        Capsule()
-                            .fill(Color.seekInk)
-                            .frame(height: 2)
-                            .matchedGeometryEffect(id: "inbox-tab", in: indicator)
-                            .padding(.bottom, 0.5)
-                    }
+            HStack(spacing: 5) {
+                Text(tab.rawValue)
+                    .font(.headline.weight(isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? Color.seekInk : .secondary)
+                if count > 0 {
+                    Text(count > 99 ? "99+" : String(count))
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Color.seekGreen)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(Color.seekGreen.opacity(0.12), in: .capsule)
+                        .fixedSize()
+                        .accessibilityHidden(true)
                 }
-                .frame(minWidth: 44, alignment: .leading)
-                .contentShape(.rect)
-                .overlay(alignment: .topTrailing) {
-                    if isUnread {
-                        Circle()
-                            .fill(Color.seekGreen)
-                            .frame(width: 5, height: 5)
-                            .offset(x: 3, y: 8)
-                            .accessibilityHidden(true)
-                    }
+            }
+            .frame(minHeight: 44)
+            .overlay(alignment: .bottom) {
+                if isSelected {
+                    Capsule()
+                        .fill(Color.seekInk)
+                        .frame(height: 2)
+                        .matchedGeometryEffect(id: "inbox-tab", in: indicator)
+                        .padding(.bottom, 0.5)
                 }
+            }
+            .frame(minWidth: 44, alignment: .leading)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .accessibilityValue(isUnread ? Text("有未读") : Text(""))
+        .accessibilityValue(count > 0 ? Text("\(count) 条未读") : Text(""))
     }
 
     private func requestMarkAllRead(_ tab: NotificationTab, userID: Int) {
@@ -162,7 +165,17 @@ struct NotificationsView: View {
         }
     }
 
+    /// 互动 is everything the site counts that is not a private message.
+    private func unreadCount(_ tab: NotificationTab) -> Int {
+        switch tab {
+        case .activity: max(0, account.inbox.unreadCount - account.inbox.unreadMessageCount)
+        case .messages: max(0, account.inbox.unreadMessageCount)
+        }
+    }
+
     private func hasUnread(_ tab: NotificationTab) -> Bool {
+        if unreadCount(tab) > 0 { return true }
+        // Fall back to what is already loaded, in case the site's counter lags behind it.
         switch tab {
         case .activity:
             account.inbox.notices.values.contains { $0.items.contains { !$0.viewed } }
