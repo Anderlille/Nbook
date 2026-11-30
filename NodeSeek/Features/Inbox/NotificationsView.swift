@@ -178,9 +178,9 @@ struct NotificationsView: View {
         // Fall back to what is already loaded, in case the site's counter lags behind it.
         switch tab {
         case .activity:
-            account.inbox.notices.values.contains { $0.items.contains { !$0.viewed } }
+            return account.inbox.notices.values.contains { $0.items.contains { !$0.viewed } }
         case .messages:
-            account.inbox.threads?.items.contains { !$0.viewed } == true
+            return account.inbox.threads?.items.contains { !$0.viewed } == true
         }
     }
 
