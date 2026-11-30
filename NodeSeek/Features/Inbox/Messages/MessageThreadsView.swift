@@ -194,12 +194,7 @@ struct MessageThreadsView: View {
         // The 30s poll and a pull-to-refresh must not collide: joining the request already in
         // flight keeps the spinner open for the real duration instead of returning at once.
         if let inFlight {
-            await withTaskGroup(of: Void.self) { group in
-                group.addTask { await inFlight.value }
-                group.addTask { try? await Task.sleep(for: .seconds(6)) }
-                await group.next()
-                group.cancelAll()
-            }
+            await inFlight.value
             return
         }
         let task = Task { @MainActor in await performLoad(force: force) }

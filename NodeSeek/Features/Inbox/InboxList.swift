@@ -47,15 +47,7 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
         // control never appears; forcing the bounce makes the spinner reachable.
         .scrollBounceBehavior(.always, axes: .vertical)
         .readableContentMargins()
-        .refreshable {
-            // A request with no timeout can hang, which left the spinner stuck on screen. Bound it.
-            await withTaskGroup(of: Void.self) { group in
-                group.addTask { await reload() }
-                group.addTask { try? await Task.sleep(for: .seconds(10)) }
-                await group.next()
-                group.cancelAll()
-            }
-        }
+        .refreshable { await reload() }
         .background {
             if isSelected {
                 Color.clear.menuRefreshable { await reload() }

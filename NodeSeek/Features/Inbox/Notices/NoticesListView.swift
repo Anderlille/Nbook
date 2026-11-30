@@ -93,14 +93,7 @@ struct NoticesListView: View {
         // A background poll may already be running. Join it instead of returning at once: a pull
         // that finished in two frames retracted the refresh control mid-gesture and read as a hitch.
         if let inFlight {
-            // Wait for it, but never hold the pull longer than six seconds: the poll keeps going
-            // on its own, this only decides how long the refresh control stays open.
-            await withTaskGroup(of: Void.self) { group in
-                group.addTask { await inFlight.value }
-                group.addTask { try? await Task.sleep(for: .seconds(6)) }
-                await group.next()
-                group.cancelAll()
-            }
+            await inFlight.value
             return
         }
         let task = Task { @MainActor in await performLoad(force: force) }
