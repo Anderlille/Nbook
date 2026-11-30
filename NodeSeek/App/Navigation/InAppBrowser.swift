@@ -36,6 +36,7 @@ struct InAppBrowser: View {
     @State private var history: [URL] = []
     @State private var historyIndex = -1
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("appearance") private var appearance = AppAppearance.system
 
     init(url: URL) {
         self.url = url
@@ -46,6 +47,8 @@ struct InAppBrowser: View {
         NavigationStack {
             browser
         }
+        // The sheet should follow the reader's appearance choice, not just the system default.
+        .preferredColorScheme(appearance.colorScheme)
         .onDisappear {
             // Nothing survives a throwaway visit, so the next link starts from a clean slate.
             guard !url.belongsToNodeSeek else { return }
