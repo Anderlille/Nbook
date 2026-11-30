@@ -39,7 +39,9 @@ struct MarkdownCodeBlock: View {
     /// Monospaced glyphs advance by roughly 0.6 em, so the widest line divided into the available
     /// width gives the largest size that still fits on one line.
     private var fontSize: CGFloat {
-        guard width > 40, columns > 0 else { return 12 }
+        // The first pass has no width yet; start small so the block never spills out of the card
+        // before the real measurement lands.
+        guard width > 40, columns > 0 else { return 6 }
         let usable = width - 20
         let fitted = usable / (CGFloat(columns) * 0.62)
         return min(12, max(5, fitted))

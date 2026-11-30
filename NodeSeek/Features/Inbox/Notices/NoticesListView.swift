@@ -37,7 +37,7 @@ struct NoticesListView: View {
             .buttonStyle(.plain)
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 4, leading: SeekLayout.gutter, bottom: 4, trailing: SeekLayout.gutter))
+            .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
             .contextMenu {
                 Button("查看作者主页", image: .inkProfile) { openMember(.profile(notice.authorID)) }
             }

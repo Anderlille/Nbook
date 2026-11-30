@@ -7,7 +7,7 @@ struct NotificationsView: View {
     @Environment(AccountSession.self) private var account
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var indicator
-    @State private var selection = NotificationTab.activity
+    @State private var selection = NotificationTab.messages
     @State private var isMarkingRead = false
     @State private var confirmsRead = false
     @State private var readError: String?
@@ -110,8 +110,7 @@ struct NotificationsView: View {
         } label: {
             HStack(spacing: 5) {
                 Text(tab.rawValue)
-                    .font(.headline.weight(isSelected ? .semibold : .regular))
-                    .foregroundStyle(isSelected ? Color.seekInk : .secondary)
+                    .font(.subheadline.weight(.semibold))
                 if count > 0 {
                     Text(count > 99 ? "99+" : String(count))
                         .font(.caption2.weight(.bold))
@@ -123,16 +122,10 @@ struct NotificationsView: View {
                         .accessibilityHidden(true)
                 }
             }
-            .frame(minHeight: 44)
-            .overlay(alignment: .bottom) {
-                if isSelected {
-                    Capsule()
-                        .fill(Color.seekInk)
-                        .frame(height: 2)
-                        .matchedGeometryEffect(id: "inbox-tab", in: indicator)
-                        .padding(.bottom, 0.5)
-                }
-            }
+            .foregroundStyle(isSelected ? Color.seekOnInk : .secondary)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 36)
+            .background(isSelected ? Color.seekInk : Color.clear, in: .capsule)
             .frame(minWidth: 44, alignment: .leading)
             .contentShape(.rect)
         }
