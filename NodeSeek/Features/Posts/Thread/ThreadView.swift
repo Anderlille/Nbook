@@ -167,12 +167,13 @@ struct ThreadView: View {
             .frame(maxWidth: SeekLayout.readableWidth).frame(maxWidth: .infinity)
             .padding(.horizontal, SeekLayout.gutter).padding(.vertical, 12)
         }
-        // Swiping right goes back from anywhere on the page, not just the left edge. The guard
-        // leaves the system's own edge swipe alone so a gesture never pops twice.
+        // Swiping right goes back from the left 40% of the page instead of the bare edge. The
+        // guard leaves the system's own edge swipe alone so a gesture never pops twice.
         .gesture(PageSwipe(direction: .right,
                            isEnabled: canSwipeBack,
                            threshold: 64,
-                           leadingEdgeGuard: 24) { completed in
+                           leadingEdgeGuard: 24,
+                           leadingBandFraction: 0.4) { completed in
             if completed { dismiss() }
         })
         .gesture(PageSwipe(direction: .left, isEnabled: authorID != nil && !isWritingReply) { completed in
