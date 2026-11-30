@@ -27,7 +27,14 @@ struct NoticesListView: View {
 
             Button {
                 openPost(notice.post)
-                if !notice.viewed { Task { await mark(notice.id, kind: item.kind) } }
+                if !notice.viewed {
+                    // Marking re-renders the whole list, which stalled the push animation when it
+                    // ran in the same frame as the tap.
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(400))
+                        await mark(notice.id, kind: item.kind)
+                    }
+                }
             } label: {
                 InboxRow(name: notice.author,
                          avatarURL: MessageRecipient(id: notice.authorID, name: notice.author).avatarURL,
