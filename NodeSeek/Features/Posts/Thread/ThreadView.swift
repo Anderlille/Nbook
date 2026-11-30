@@ -312,12 +312,18 @@ struct ThreadView: View {
             await load(force: force)
         }
         .task(id: post.id) {
-            // While the thread stays open, keep the comments close to the site's own freshness.
+            // The site pushes new comments; without a socket the closest we get is a fast poll.
+            // It runs every 5s for the first two minutes, then backs off so a thread left open
+            // does not keep hammering the site.
+            var interval = Duration.seconds(5)
+            var ticks = 0
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(20))
+                try? await Task.sleep(for: interval)
                 // Never refresh under an open editor or during another request.
                 guard !Task.isCancelled, !isLoading, error == nil, !isWritingReply else { continue }
                 await load(force: true)
+                ticks += 1
+                if ticks == 24 { interval = .seconds(20) }
             }
         }
         .menuRefreshable { await load(force: true) }
