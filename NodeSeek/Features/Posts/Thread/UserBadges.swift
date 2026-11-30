@@ -28,7 +28,8 @@ struct UserBadges: View {
         }
         for (index, role) in (user.roles ?? []).enumerated() {
             let title = roleTitle(role)
-            guard !title.isEmpty else { continue }
+            // 楼主 is drawn by the header itself; skip a duplicate if the site sends it as a role too.
+            guard !title.isEmpty, title != "楼主" else { continue }
             result.append(Badge(id: "role-\(index)", title: title, tint: tint(for: role)))
         }
         return result
@@ -52,14 +53,19 @@ struct UserBadges: View {
         return Self.fallbackTitles[role.name.lowercased()] ?? role.name
     }
 
+    /// Labels the site is known to use, for the case where only a slug arrives.
     private static let fallbackTitles: [String: String] = [
         "admin": "管理",
         "moderator": "版主",
+        "owner": "服主",
+        "host": "服主",
+        "founder": "服主",
         "dev": "开发者",
-        "middleman": "中介",
-        "trader": "中介",
+        "middleman": "交易中介",
+        "trader": "交易中介",
         "blogger": "博主",
         "blog": "博主",
+        "merchant": "商家",
         "sponsor": "赞助",
     ]
 
