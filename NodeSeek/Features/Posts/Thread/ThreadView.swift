@@ -76,6 +76,8 @@ struct ThreadView: View {
         #endif
     }
     private var usesFloatingTopBar: Bool { !usesMacToolbar && (presentation == .zoom || presentation == .splitDetail) }
+    /// The split view's detail pane has no stack entry to pop, so only pushed and zoomed posts swipe back.
+    private var canSwipeBack: Bool { presentation != .splitDetail && !isWritingReply }
     private var showsCollapsedBackButton: Bool { presentation == .splitDetail && horizontalSizeClass == .compact }
     private var usesNavigationBar: Bool { !usesMacToolbar && !usesFloatingTopBar }
 
@@ -164,8 +166,15 @@ struct ThreadView: View {
             .scrollTargetLayout()
             .frame(maxWidth: SeekLayout.readableWidth).frame(maxWidth: .infinity)
             .padding(.horizontal, SeekLayout.gutter).padding(.vertical, 12)
-            .background(TopOverscrollLock())
         }
+        // Swiping right goes back from anywhere on the page, not just the left edge. The guard
+        // leaves the system's own edge swipe alone so a gesture never pops twice.
+        .gesture(PageSwipe(direction: .right,
+                           isEnabled: canSwipeBack,
+                           threshold: 64,
+                           leadingEdgeGuard: 24) { completed in
+            if completed { dismiss() }
+        })
         .gesture(PageSwipe(direction: .left, isEnabled: authorID != nil && !isWritingReply) { completed in
             if completed, let authorID { openMember(.profile(authorID)) }
         })

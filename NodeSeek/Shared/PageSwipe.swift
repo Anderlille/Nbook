@@ -15,11 +15,17 @@ struct PageSwipe: UIGestureRecognizerRepresentable {
 
     let direction: Direction
     var isEnabled = true
+    /// How far the finger must travel before this swipe counts; callers that want an easier
+    /// gesture than the default can lower it.
+    var threshold: CGFloat = PageSwipe.minimumDistance
+    /// Touches that start this close to the leading edge are left to the system's own back
+    /// gesture, so the two never pop the same screen twice.
+    var leadingEdgeGuard: CGFloat = 0
     var onMove: ((CGFloat) -> Void)? = nil
     let onEnd: (Bool) -> Void
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {
-        Coordinator(direction: direction)
+        Coordinator(direction: direction, leadingEdgeGuard: leadingEdgeGuard)
     }
 
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
@@ -33,6 +39,7 @@ struct PageSwipe: UIGestureRecognizerRepresentable {
 
     func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
         context.coordinator.direction = direction
+        context.coordinator.leadingEdgeGuard = leadingEdgeGuard
         recognizer.isEnabled = isEnabled
     }
 
@@ -43,7 +50,7 @@ struct PageSwipe: UIGestureRecognizerRepresentable {
         case .changed:
             onMove?(distance)
         case .ended:
-            onEnd(distance >= Self.minimumDistance && distance > abs(translation.y) * 1.5)
+            onEnd(distance >= threshold && distance > abs(translation.y) * 1.5)
         case .cancelled:
             onEnd(false)
         default:
@@ -53,9 +60,11 @@ struct PageSwipe: UIGestureRecognizerRepresentable {
 
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var direction: Direction
+        var leadingEdgeGuard: CGFloat
 
-        init(direction: Direction) {
+        init(direction: Direction, leadingEdgeGuard: CGFloat = 0) {
             self.direction = direction
+            self.leadingEdgeGuard = leadingEdgeGuard
         }
 
         func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -65,6 +74,12 @@ struct PageSwipe: UIGestureRecognizerRepresentable {
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            // The system's back gesture owns the leading edge; a second recognizer there would
+            // pop the stack twice.
+            if leadingEdgeGuard > 0, let view = gestureRecognizer.view,
+               touch.location(in: view).x < leadingEdgeGuard {
+                return false
+            }
             // Leave horizontal Markdown scrolling and text editing to the control under the finger.
             var current = touch.view
             while let view = current, view !== gestureRecognizer.view {
