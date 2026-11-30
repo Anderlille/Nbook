@@ -20,6 +20,8 @@ public final class AccountSession {
     public private(set) var isSigningOut = false
     public private(set) var avatarRevision = 0
     @ObservationIgnored var isSyncingNodeImageKey = false
+    /// The day the automatic sign-in last ran, so it runs once a day rather than once a launch.
+    @ObservationIgnored public var lastAutoSignInDay: String?
     public let website: SiteDataStore
     public let inbox: InboxService
     public let collections: CollectionsService

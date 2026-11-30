@@ -50,6 +50,8 @@ struct AttendanceView: View {
     @State private var loader = ResourceLoader<AttendanceBoard>()
     @State private var page = 1
     @State private var signingMode: AttendanceSignInMode?
+    @AppStorage(AccountSession.AutoSignIn.enabled) private var autoSignIn = false
+    @AppStorage(AccountSession.AutoSignIn.random) private var autoSignInRandom = false
 
     var body: some View {
         AccountDataView(loader: loader, retry: { await load(force: true) }) { data in
@@ -67,6 +69,27 @@ struct AttendanceView: View {
                     .listRowBackground(Color.seekCard)
                     .listRowSeparator(.hidden)
                 }
+
+                Section {
+                    Toggle("自动签到", isOn: $autoSignIn)
+                    if autoSignIn {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("签到方式").font(.subheadline)
+                            Picker("签到方式", selection: $autoSignInRandom) {
+                                Text("固定").tag(false)
+                                Text("拼手气").tag(true)
+                            }
+                            .pickerStyle(.segmented)
+                            .labelsHidden()
+                        }
+                        .padding(.vertical, 4)
+                    }
+                } header: {
+                    SeekSectionTitle(title: "签到设置")
+                } footer: {
+                    Text("每天首次打开 App 时自动完成签到。系统不允许 App 在后台定时运行，做不到零点准时执行。")
+                }
+                .listRowBackground(Color.seekCard)
 
                 Section {
                     if data.items.isEmpty {
@@ -105,6 +128,15 @@ struct AttendanceView: View {
         }
         .navigationTitle("每日签到")
         .task { if loader.value == nil { await load() } }
+        .onChange(of: autoSignIn) { _, enabled in
+            guard enabled else { return }
+            // Turning it on should take effect now, not at the next launch.
+            account.lastAutoSignInDay = nil
+            Task {
+                await account.autoSignInIfNeeded()
+                await load(force: true)
+            }
+        }
         .refreshable { await load(force: true) }
     }
 

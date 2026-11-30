@@ -42,7 +42,10 @@ struct NodeSeekApp: App {
                 }
                 .tint(.seekButtonIcon)
                 .preferredColorScheme(appearance.colorScheme)
-                .task { await account.refresh() }
+                .task {
+                    await account.refresh()
+                    await account.autoSignInIfNeeded()
+                }
                 .task(id: "\(scenePhase.isPollingActive)|\(account.revision)") {
                     guard scenePhase.isPollingActive, account.isLoggedIn else { return }
                     while !Task.isCancelled {
@@ -63,6 +66,7 @@ struct NodeSeekApp: App {
                         Task {
                             await account.refresh()
                             if account.isLoggedIn { await account.inbox.refreshUnread() }
+                            await account.autoSignInIfNeeded()
                         }
                     }
                 }
