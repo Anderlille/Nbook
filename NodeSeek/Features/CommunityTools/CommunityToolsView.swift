@@ -43,17 +43,6 @@ struct CommunityToolsView: View {
             .listRowBackground(Color.seekCard)
 
             Section {
-                NavigationLink(value: AppDestination.networkQuality) {
-                    SeekRowLabel(title: "网络检测", symbol: .inkNetworkTest)
-                }
-                NavigationLink(value: AppDestination.deviceBenchmark) {
-                    SeekRowLabel(title: "本机性能", symbol: .inkBenchmark)
-                }
-            } header: {
-                SeekSectionTitle(title: "检测")
-            }
-
-            Section {
                 NavigationLink(value: AppDestination.directory(providers: true)) {
                     SeekRowLabel(title: "合作商家", symbol: .inkMerchant)
                 }

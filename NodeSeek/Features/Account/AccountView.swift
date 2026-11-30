@@ -101,7 +101,6 @@ struct AccountView: View {
                 NavigationLink(value: AppDestination.communityTools) { SeekRowLabel(title: "社区工具", symbol: .inkToolbox) }
             }
             Section {
-                AccountAboutRow(version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
                 Button { Browser.open(NodeSeekRoute.home.url) } label: {
                     SeekRowLabel(title: "NodeSeek 官网", symbol: .inkWebsite, opensExternally: true)
                 }
@@ -115,24 +114,5 @@ struct AccountView: View {
         .task { await account.refresh() }
         .sheet(isPresented: $showsVerification) { WebsiteView(initialURL: NodeSeekRoute.home.url) }
         .sheet(isPresented: $showsSignIn) { SignInView() }
-    }
-}
-
-/// The app's name, what it is, and its version, laid out like the other rows.
-private struct AccountAboutRow: View {
-    let version: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            SeekIconTile(symbol: .inkAbout)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("iNod").foregroundStyle(Color.seekInk)
-                Text("非官方 NodeSeek 客户端").font(.footnote).foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 8)
-            Text(version).monospacedDigit().foregroundStyle(.secondary)
-        }
-        .frame(minHeight: 44)
-        .accessibilityElement(children: .combine)
     }
 }

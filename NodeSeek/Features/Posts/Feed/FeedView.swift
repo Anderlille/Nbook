@@ -40,6 +40,8 @@ struct FeedView: View {
     @State private var loadedKey: SiteRequestKey?
     @State private var loadedRefreshID: UUID?
     @State private var showsCategories = false
+    /// Pinned posts stay folded until the reader pulls the list down or taps the bar.
+    @State private var showsPinnedPosts = false
     @State private var isSearchExpanded = false
     @FocusState private var isSearchFocused: Bool
     @ScaledMetric(relativeTo: .body) private var actionSymbolSize = 20.0
@@ -227,14 +229,17 @@ struct FeedView: View {
                 if error == nil || !hasContent {
                     topMargin(visualHeight: verticalMargin)
                 }
-                if matchesVisibility {
-                    if pinnedPosts.count > 1 {
-                        PinnedPostCarousel(posts: pinnedPosts, card: postButton)
-                            .id(loadedKey)
-                            .listRowSeparator(.hidden)
-                            .listRowInsets(EdgeInsets())
-                    } else if let post = pinnedPosts.first {
-                        postRow(post)
+                if matchesVisibility, !pinnedPosts.isEmpty {
+                    pinnedBar
+                    if showsPinnedPosts {
+                        if pinnedPosts.count > 1 {
+                            PinnedPostCarousel(posts: pinnedPosts, card: postButton)
+                                .id(loadedKey)
+                                .listRowSeparator(.hidden)
+                                .listRowInsets(EdgeInsets())
+                        } else if let post = pinnedPosts.first {
+                            postRow(post)
+                        }
                     }
                 }
                 ForEach(matchesVisibility ? posts : []) { post in
@@ -290,6 +295,17 @@ struct FeedView: View {
         .onScrollPhaseChange { _, phase in
             if phase == .interacting { foldSearchIfEmpty() }
         }
+        // Pulling past the top unfolds the pinned posts; the bar's tap stays as the explicit toggle.
+        .onScrollGeometryChange(for: CGFloat.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top
+        } action: { _, offset in
+            guard !showsPinnedPosts, !pinnedPosts.isEmpty, offset < -44 else { return }
+            withAnimation(.snappy(duration: 0.26)) { showsPinnedPosts = true }
+        }
+        .onChange(of: pinnedPosts.map(\.id)) { _, _ in
+            // A different board's pinned posts start folded again.
+            showsPinnedPosts = false
+        }
         .gesture(TapGesture().onEnded { foldSearchIfEmpty() },
                  including: isSearchExpanded && !isSearch ? .all : .subviews)
         .onAppear { isSearchFocused = false }
@@ -320,6 +336,36 @@ struct FeedView: View {
         guard isSearchExpanded else { return }
         isSearchFocused = false
         if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { closeSearch() }
+    }
+
+    /// A thin handle that keeps the pinned posts out of the way until they are wanted.
+    private var pinnedBar: some View {
+        Button {
+            withAnimation(.snappy(duration: 0.26)) { showsPinnedPosts.toggle() }
+        } label: {
+            HStack(spacing: 6) {
+                Image(.inkPinnedPost)
+                    .imageScale(.small)
+                    .foregroundStyle(Color.seekGreen)
+                    .accessibilityHidden(true)
+                Text("置顶 \(pinnedPosts.count) 条")
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.bold))
+                    .rotationEffect(.degrees(showsPinnedPosts ? 180 : 0))
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 26)
+            .background(Color.seekTray.opacity(0.6), in: .capsule)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 4, trailing: 16))
+        .accessibilityLabel(showsPinnedPosts ? "收起置顶帖子" : "展开 \(pinnedPosts.count) 条置顶帖子")
     }
 
     private func postRow(_ post: PostSummary) -> some View {
