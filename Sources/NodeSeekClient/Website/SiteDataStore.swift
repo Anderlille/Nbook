@@ -6,6 +6,34 @@ import WebKit
 public final class SiteDataStore {
     let reader: SiteReader
 
+    /// Every cookie the site owns, so an account can be remembered for a later switch.
+    public func siteCookies() async -> [HTTPCookie] {
+        let store = WKWebsiteDataStore.default().httpCookieStore
+        let cookies: [HTTPCookie] = await withCheckedContinuation { continuation in
+            store.getAllCookies { continuation.resume(returning: $0) }
+        }
+        return cookies.filter { $0.domain.lowercased().contains("nodeseek.com") }
+    }
+
+    /// Swaps the whole cookie jar for another account's, which is how switching works without
+    /// signing out (signing out would invalidate the session on the server).
+    public func replaceSiteCookies(_ cookies: [HTTPCookie]) async {
+        let store = WKWebsiteDataStore.default().httpCookieStore
+        let existing: [HTTPCookie] = await withCheckedContinuation { continuation in
+            store.getAllCookies { continuation.resume(returning: $0) }
+        }
+        for cookie in existing where cookie.domain.lowercased().contains("nodeseek.com") {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                store.deleteCookie(cookie) { continuation.resume() }
+            }
+        }
+        for cookie in cookies {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                store.setCookie(cookie) { continuation.resume() }
+            }
+        }
+    }
+
     /// Drops the site's cookies, so the app forgets a session even when the site itself refuses
     /// to sign out (it sometimes asks for a human check first).
     public func clearSiteCookies() async {

@@ -8,8 +8,14 @@ struct AccountSettingsView: View {
     @AppStorage("appearance") private var appearance = AppAppearance.system
     @AppStorage("showsBlockedContent") private var showsBlocked = false
     @State private var confirmsSignOut = false
+    @State private var switchingID: Int?
+    @Environment(\.dismiss) private var dismiss
     @State private var showsError = false
     @State private var error = ""
+
+    private var otherAccounts: [SavedAccount] {
+        AccountVault.shared.accounts.filter { $0.id != userID }
+    }
 
     private var websitePreferencesSubtitle: String {
         account.user?.canCustomizeStyle == true
@@ -158,6 +164,42 @@ struct AccountSettingsView: View {
             }
 
             Section {
+                ForEach(otherAccounts) { saved in
+                    Button { switchTo(saved) } label: {
+                        HStack(spacing: AccountSettingsMetrics.rowSpacing) {
+                            AvatarView(name: saved.name, url: URL(string: saved.avatarURL), size: 32)
+                            VStack(alignment: .leading, spacing: AccountSettingsMetrics.rowLineSpacing) {
+                                Text(saved.name).foregroundStyle(Color.seekInk)
+                                Text("切换到该账号").font(.footnote).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 8)
+                            if switchingID == saved.id {
+                                ProgressView().controlSize(.small)
+                            }
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.seekRow)
+                    .disabled(switchingID != nil)
+                    .settingsRowStyle()
+                }
+
+                Button { addAccount() } label: {
+                    SettingsRowContent(title: "添加账号",
+                                       subtitle: "登录另一个 NodeSeek 账号",
+                                       symbol: .inkSignIn)
+                }
+                .buttonStyle(.seekRow)
+                .disabled(switchingID != nil)
+                .settingsRowStyle(alignSeparator: false)
+            } header: {
+                SeekSectionTitle(title: "切换账号")
+            } footer: {
+                Text("切换不需要重新输入密码，账号凭据只保存在本机。")
+            }
+
+            Section {
                 Button(role: .destructive) {
                     confirmsSignOut = true
                 } label: {
@@ -195,6 +237,27 @@ struct AccountSettingsView: View {
             Button("知道了", role: .cancel) { }
         } message: {
             Text(error)
+        }
+    }
+
+    private func switchTo(_ saved: SavedAccount) {
+        switchingID = saved.id
+        Task {
+            defer { switchingID = nil }
+            do {
+                try await account.switchAccount(to: saved.id)
+                dismiss()
+            } catch {
+                self.error = SiteError.displayMessage(for: error)
+                showsError = true
+            }
+        }
+    }
+
+    private func addAccount() {
+        Task {
+            await account.prepareForAddingAccount()
+            dismiss()
         }
     }
 

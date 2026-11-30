@@ -25,6 +25,7 @@ struct WebsiteView: View {
                         Button("完成") {
                             Task {
                                 await account.synchronize(from: page)
+                                await account.rememberCurrentAccount()
                                 dismiss()
                             }
                         }

@@ -85,7 +85,7 @@ public final class AccountSession {
         return isLoggedIn ? .signedIn : .signedOut
     }
 
-    private func observe(_ snapshot: AuthenticationSnapshot?, expectedRevision: Int) {
+    func observe(_ snapshot: AuthenticationSnapshot?, expectedRevision: Int) {
         guard expectedRevision == revision, let snapshot, snapshot.ready else { return }
         if user?.id != snapshot.user?.id {
             revision += 1
@@ -201,7 +201,7 @@ public final class AccountSession {
         guard snapshot.user == nil else { throw SiteError.message("官网仍显示登录状态，请稍后重试。") }
     }
 
-    private func resetSession() {
+    func resetSession() {
         refreshTask?.task.cancel()
         refreshTask = nil
         isRefreshing = false

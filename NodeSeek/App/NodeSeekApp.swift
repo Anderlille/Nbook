@@ -62,6 +62,7 @@ struct NodeSeekApp: App {
                 .preferredColorScheme(appearance.colorScheme)
                 .task {
                     await account.refresh()
+                    await account.rememberCurrentAccount()
                     await runAutoSignIn()
                 }
                 .task(id: "\(scenePhase.isPollingActive)|\(account.revision)") {
