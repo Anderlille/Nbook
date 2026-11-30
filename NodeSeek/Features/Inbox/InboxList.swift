@@ -59,7 +59,9 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
                         LoadFailureView(failure: error, isRetrying: isBusy,
                                         offersWebsite: account.website.needsWebsite || account.signInStatus == .signedOut,
                                         retry: { Task { await reload() } }, verify: { showsVerification = true })
-                    } else if items == nil || isBusy {
+                    } else if items == nil {
+                        // Only the first load shows a spinner here; a refresh must not swap the
+                        // empty state out and back, which read as a two-frame jump.
                         ProgressView().accessibilityLabel("正在加载")
                     } else {
                         ContentUnavailableView(emptyTitle, image: emptySymbol)
