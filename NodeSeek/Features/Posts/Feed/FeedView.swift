@@ -418,7 +418,9 @@ struct FeedView: View {
         }
         .buttonStyle(.plain)
         .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
+        // An opaque row background: a clear one lets the list's own background show through while
+        // the refresh control settles, which read as the bar flashing for a moment.
+        .listRowBackground(Color.seekCanvas)
         .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 4, trailing: 16))
         .accessibilityLabel(showsPinnedPosts ? "收起置顶帖子" : "展开 \(pinnedPosts.count) 条置顶帖子")
     }
