@@ -145,13 +145,14 @@ struct ThreadView: View {
                         }
                     }
                 if let pages {
-                    SeekSectionTitle(title: "讨论")
-                        .padding(.horizontal, 4).padding(.top, 8)
+                    if !visibleReplies(in: pages.detail).isEmpty {
+                        discussionHeader
+                    }
                     if !isLoading, error == nil, pages.loaded.lowerBound > 1 {
                         commentsLoader(for: pages.loaded.lowerBound - 1, loadingEarlier: true)
                     }
                     ForEach(visibleReplies(in: pages.detail), id: \.floorIndex) { comment in
-                        commentView(comment)
+                        commentView(comment, drawsCard: false)
                     }
                     if !isLoading && error == nil {
                         if pages.loaded.upperBound < pages.total {
@@ -164,6 +165,13 @@ struct ThreadView: View {
                 }
             }
             .scrollTargetLayout()
+            // The post and its replies share one surface, so the discussion reads as a continuation
+            // of the post instead of a stack of unrelated cards.
+            .background {
+                if density.showsCardBackground {
+                    RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.seekCard)
+                }
+            }
             .frame(maxWidth: SeekLayout.readableWidth).frame(maxWidth: .infinity)
             .padding(.horizontal, SeekLayout.gutter).padding(.vertical, 12)
         }
@@ -445,8 +453,8 @@ struct ThreadView: View {
         }
     }
 
-    private func commentView(_ comment: ForumComment, showsHeader: Bool = true) -> some View {
-        CommentView(comment: comment, showsHeader: showsHeader, isAuthor: comment.poster.uid == detail?.op.uid, isBusy: busyCommentID == comment.id || reactionToPrepare?.commentID == comment.id, actionsDisabled: busyCommentID != nil || reactionToPrepare != nil || isLoading, canEdit: comment.poster.uid == account.user?.id && detail?.locked != true, canPin: comment.floorIndex > 0 && detail?.op.uid == account.user?.id, actionsExpanded: actionsExpanded(for: comment), pendingReaction: $pendingReaction, showsReactionConfirmation: $showsReactionConfirmation, onReply: { quote in
+    private func commentView(_ comment: ForumComment, showsHeader: Bool = true, drawsCard: Bool = true) -> some View {
+        CommentView(comment: comment, showsHeader: showsHeader, drawsCard: drawsCard, isAuthor: comment.poster.uid == detail?.op.uid, isBusy: busyCommentID == comment.id || reactionToPrepare?.commentID == comment.id, actionsDisabled: busyCommentID != nil || reactionToPrepare != nil || isLoading, canEdit: comment.poster.uid == account.user?.id && detail?.locked != true, canPin: comment.floorIndex > 0 && detail?.op.uid == account.user?.id, actionsExpanded: actionsExpanded(for: comment), pendingReaction: $pendingReaction, showsReactionConfirmation: $showsReactionConfirmation, onReply: { quote in
             pendingReply = .respond(ThreadReplyTarget(name: comment.poster.name, floor: comment.floorIndex,
                                                        quote: quote ? comment.markdown : nil))
             foldActionDock()
@@ -472,6 +480,19 @@ struct ThreadView: View {
     private func foldActionDock() {
         guard expandedActionsCommentID != nil else { return }
         withAnimation(reduceMotion ? nil : .spring(duration: 0.32, bounce: 0.2)) { expandedActionsCommentID = nil }
+    }
+
+    /// Marks where the opening post ends and the replies begin, inside the same surface.
+    private var discussionHeader: some View {
+        HStack(spacing: 6) {
+            Text("全部回复")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.seekInk)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 18)
+        .padding(.bottom, 10)
     }
 
     private func visibleReplies(in detail: PostDetail) -> [ForumComment] {
