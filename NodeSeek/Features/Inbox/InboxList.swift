@@ -13,7 +13,6 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
     let leadingContent: LeadingContent
     @ViewBuilder let row: (Item) -> Row
     @Environment(AccountSession.self) private var account
-    @State private var isRefreshing = false
     @State private var showsVerification = false
 
     var body: some View {
@@ -45,28 +44,29 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
         .accessibilityHidden(!isSelected)
         .scrollContentBackground(.hidden)
         .readableContentMargins()
-        .refreshable {
-            isRefreshing = true
-            defer { isRefreshing = false }
-            await reload()
-        }
+        .refreshable { await reload() }
         .background {
             if isSelected {
                 Color.clear.menuRefreshable { await reload() }
             }
         }
         .overlay {
-            if items?.isEmpty != false, !isRefreshing {
-                if let error {
-                    LoadFailureView(failure: error, isRetrying: isBusy,
-                                    offersWebsite: account.website.needsWebsite || account.signInStatus == .signedOut,
-                                    retry: { Task { await reload() } }, verify: { showsVerification = true })
-                } else if items == nil || isBusy {
-                    ProgressView().accessibilityLabel("正在加载")
-                } else {
-                    ContentUnavailableView(emptyTitle, image: emptySymbol)
-                        .allowsHitTesting(false)
+            if items?.isEmpty != false {
+                // Kept clear of the top strip so the refresh spinner is not covered by the empty
+                // state, and left in place while refreshing so the list does not jump.
+                Group {
+                    if let error {
+                        LoadFailureView(failure: error, isRetrying: isBusy,
+                                        offersWebsite: account.website.needsWebsite || account.signInStatus == .signedOut,
+                                        retry: { Task { await reload() } }, verify: { showsVerification = true })
+                    } else if items == nil || isBusy {
+                        ProgressView().accessibilityLabel("正在加载")
+                    } else {
+                        ContentUnavailableView(emptyTitle, image: emptySymbol)
+                            .allowsHitTesting(false)
+                    }
                 }
+                .padding(.top, 64)
             }
         }
         .sheet(isPresented: $showsVerification, onDismiss: { Task { await reload() } }) {
