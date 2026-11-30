@@ -57,12 +57,17 @@ struct InAppBrowser: View {
     }
 
     private var browser: some View {
-        WebView(page)
-            .background(Color.seekCanvas)
-            .overlay(alignment: .top) { progress }
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { toolbarContent }
+        // The page paints its own white background as soon as it starts loading, so it stays hidden
+        // behind the canvas colour until it is ready.
+        ZStack {
+            Color.seekCanvas.ignoresSafeArea()
+            WebView(page)
+                .opacity(page.isLoading ? 0 : 1)
+        }
+        .overlay(alignment: .top) { progress }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { toolbarContent }
             .onChange(of: page.url) { _, current in
                 if let current { record(current) }
             }
