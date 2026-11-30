@@ -26,12 +26,19 @@ final class InAppBrowserRouter {
     func close() { request = nil }
 }
 
-/// A plain browser with a way out. It keeps a throwaway session: its own cookie jar, nothing
-/// written to disk, and nothing shared with the app's site session or any other browser.
+/// A plain browser with a way out.
+///
+/// NodeSeek's own sites open in the app's session, so they stay signed in. Every other link gets a
+/// throwaway session: its own cookie jar, nothing written to disk, cleared when the sheet closes.
 struct InAppBrowser: View {
     let url: URL
-    @State private var page = SitePage.make(persistent: false)
+    @State private var page: WebPage
     @Environment(\.dismiss) private var dismiss
+
+    init(url: URL) {
+        self.url = url
+        _page = State(initialValue: SitePage.make(persistent: url.belongsToNodeSeek))
+    }
 
     var body: some View {
         NavigationStack {
@@ -53,9 +60,18 @@ struct InAppBrowser: View {
                 .task { page.load(url) }
         }
         .onDisappear {
-            // Nothing survives the visit, so the next link starts from a clean slate.
+            // Nothing survives a throwaway visit, so the next link starts from a clean slate.
+            guard !url.belongsToNodeSeek else { return }
             WKWebsiteDataStore.nonPersistent().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(),
                                                           modifiedSince: .distantPast) { }
         }
+    }
+}
+
+extension URL {
+    /// The sites that should keep the reader signed in, rather than open in a throwaway session.
+    var belongsToNodeSeek: Bool {
+        guard let host = host()?.lowercased() else { return false }
+        return ["nodeseek.com", "seek.li"].contains { host == $0 || host.hasSuffix("." + $0) }
     }
 }
