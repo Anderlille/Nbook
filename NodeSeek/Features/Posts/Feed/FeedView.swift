@@ -158,7 +158,14 @@ struct FeedView: View {
         } message: { failure in
             Text(failure.message)
         }
-        .sheet(isPresented: $showsCategories, onDismiss: { picksSearchCategory = false }) {
+        .sheet(isPresented: $showsCategories, onDismiss: {
+            // Picking a board after typing should search straight away, without a second return.
+            if picksSearchCategory {
+                let typed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !typed.isEmpty, typed != submittedQuery { submittedQuery = typed }
+            }
+            picksSearchCategory = false
+        }) {
             CategoryPicker(selection: picksSearchCategory ? $searchCategory : $category,
                            sort: showsSortInCategoryPicker ? $sort : nil)
         }
