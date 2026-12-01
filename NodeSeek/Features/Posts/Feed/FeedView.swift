@@ -135,7 +135,9 @@ struct FeedView: View {
         #endif
         .onSubmit(of: .search, submitSearch)
         .onChange(of: query) { if query.isEmpty { submittedQuery = "" } }
-        .refreshable { await load(reset: true, force: true) }
+        // The system refresh control jumps the content inset at the trigger point, which made the
+        // pinned bar flash; this drives the refresh from the offset instead.
+        .quietRefresh(isRefreshing: isLoading) { await load(reset: true, force: true) }
         .menuRefreshable { await load(reset: true, force: true) }
         .task(id: requestKey) { await load(reset: true) }
         .task(id: account.revision) { if !recommended { await categories.refresh() } }
