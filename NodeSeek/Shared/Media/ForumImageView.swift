@@ -70,6 +70,17 @@ struct ForumImageContent<Content: View>: View {
             guard canLoad, initialImage == nil, image == nil else { return }
             failed = false
             do {
+                if url.pathExtension.lowercased() == "svg" {
+                    // ImageIO cannot decode SVG; WebKit draws it and hands back a bitmap.
+                    let width = size == .thumbnail ? 320 : 720
+                    if let rendered = await SVGImageRenderer.shared.image(for: url, width: CGFloat(width)) {
+                        try Task.checkCancellation()
+                        image = rendered
+                        return
+                    }
+                    failed = true
+                    return
+                }
                 let result = try await ForumImageLoader.shared.load(url, size: size, prioritized: prioritized)
                 try Task.checkCancellation()
                 image = result
