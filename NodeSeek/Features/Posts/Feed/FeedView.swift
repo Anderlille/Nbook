@@ -411,16 +411,12 @@ struct FeedView: View {
             .foregroundStyle(.secondary)
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 26)
-            // Opaque on purpose: a translucent capsule re-blends with whatever sits behind it
-            // while the list re-lays out after a refresh, which showed up as a one-frame bounce.
-            .background(Color.seekTray, in: .capsule)
+            .background(Color.seekTray.opacity(0.6), in: .capsule)
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .listRowSeparator(.hidden)
-        // An opaque row background: a clear one lets the list's own background show through while
-        // the refresh control settles, which read as the bar flashing for a moment.
-        .listRowBackground(Color.seekCanvas)
+        .listRowBackground(Color.clear)
         .listRowInsets(EdgeInsets(top: 2, leading: 16, bottom: 4, trailing: 16))
         .accessibilityLabel(showsPinnedPosts ? "收起置顶帖子" : "展开 \(pinnedPosts.count) 条置顶帖子")
     }
