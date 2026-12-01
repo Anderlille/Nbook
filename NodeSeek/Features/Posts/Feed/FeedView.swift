@@ -135,9 +135,7 @@ struct FeedView: View {
         #endif
         .onSubmit(of: .search, submitSearch)
         .onChange(of: query) { if query.isEmpty { submittedQuery = "" } }
-        // The system control snaps its inset open in one frame, which flashed the pinned bar;
-        // this opens the same gap over a quarter second.
-        .smoothRefresh(isRefreshing: isLoading) { await load(reset: true, force: true) }
+        .refreshable { await load(reset: true, force: true) }
         .menuRefreshable { await load(reset: true, force: true) }
         .task(id: requestKey) { await load(reset: true) }
         .task(id: account.revision) { if !recommended { await categories.refresh() } }
