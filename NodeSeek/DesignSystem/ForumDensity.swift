@@ -48,8 +48,8 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
     var rowCornerRadius: CGFloat {
         switch self {
         case .relaxed: 22
-        case .compact: 14
-        // 精巧 keeps the shipped corner radius; only the spacing tightens.
+        // Every density that keeps bubbles keeps the shipped radius; only the spacing tightens.
+        case .compact: 22
         case .fine: 22
         case .dense: 0
         }
@@ -96,7 +96,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
     var commentCornerRadius: CGFloat {
         switch self {
         case .relaxed: 20
-        case .compact: 14
+        case .compact: 20
         case .fine: 20
         case .dense: 0
         }
