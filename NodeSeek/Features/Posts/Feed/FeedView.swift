@@ -412,9 +412,6 @@ struct FeedView: View {
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 26)
             .background(Color.seekTray.opacity(0.6), in: .capsule)
-            // Rasterised first: while the list shifts under the refresh control the capsule then
-            // moves as one image instead of re-blending with what is behind it.
-            .drawingGroup()
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
