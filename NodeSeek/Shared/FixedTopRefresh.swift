@@ -75,9 +75,10 @@ private struct FixedTopRefreshModifier: ViewModifier {
                     if isRefreshing {
                         indicator
                             .frame(maxWidth: .infinity)
-                            // Measured against the window, so a page whose list starts lower still
-                            // shows the indicator at the same height on screen.
-                            .offset(y: max(0, absoluteTop - geometry.frame(in: .global).minY))
+                            // Measured against the window. Negative when the list starts below
+                            // the target, which is how a page with a taller header still shows the
+                            // indicator at the same height on screen.
+                            .offset(y: absoluteTop - geometry.frame(in: .global).minY)
                     }
                 }
                 .allowsHitTesting(false)
