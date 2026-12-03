@@ -15,7 +15,9 @@ final class SVGImageRenderer {
         if let cached = cache[key] { return cached }
 
         let renderWidth = max(320, min(width, 1200))
-        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: renderWidth, height: renderWidth))
+        // Tall enough from the start: a view only paints what its frame covers, so a picture taller
+        // than the initial frame would be captured with its bottom cut off.
+        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: renderWidth, height: 1600))
         webView.isOpaque = false
         webView.backgroundColor = .clear
         webView.scrollView.isScrollEnabled = false
@@ -26,7 +28,7 @@ final class SVGImageRenderer {
 
         // takeSnapshot only returns an image for a view that is actually in a window, so the web
         // view is hosted in an almost transparent one while it renders.
-        let host = OffscreenWindowHost(width: renderWidth, height: renderWidth)
+        let host = OffscreenWindowHost(width: renderWidth, height: 1600)
         host.attach(webView)
 
         // Loaded through an HTML wrapper that stretches the drawing to the viewport, so the capture
@@ -49,6 +51,8 @@ final class SVGImageRenderer {
         // and the capture would clip its bottom.
         let art = await webView.artboardSize(fallback: CGSize(width: renderWidth, height: renderWidth))
         host.resize(to: art)
+        webView.layoutIfNeeded()
+        try? await Task.sleep(for: .milliseconds(120))
 
         let configuration = WKSnapshotConfiguration()
         configuration.rect = CGRect(origin: .zero, size: art)
