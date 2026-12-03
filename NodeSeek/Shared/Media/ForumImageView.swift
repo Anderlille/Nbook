@@ -85,6 +85,15 @@ struct ForumImageContent<Content: View>: View {
                 let result = try await ForumImageLoader.shared.load(url, size: size, prioritized: prioritized)
                 try Task.checkCancellation()
                 image = result
+            } catch ImageFormatError.vector {
+                // ImageIO cannot decode it; WebKit draws it and hands back a bitmap.
+                let width = size == .thumbnail ? 320 : 720
+                if let rendered = await SVGImageRenderer.shared.image(for: url, width: CGFloat(width)) {
+                    try? Task.checkCancellation()
+                    image = rendered
+                } else if !Task.isCancelled {
+                    failed = true
+                }
             } catch { if !Task.isCancelled { failed = true } }
         }
     }

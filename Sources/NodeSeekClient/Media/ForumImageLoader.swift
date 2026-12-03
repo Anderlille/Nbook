@@ -163,6 +163,10 @@ public actor ForumImageLoader {
         guard (response as? HTTPURLResponse)?.statusCode == 200, data.count <= 20_000_000 else {
             throw SiteError.message("图片暂时无法加载，请重试。")
         }
+        // A vector picture often has no extension at all, so the content type is the only tell.
+        if let mime = response.mimeType?.lowercased(), mime.contains("svg") {
+            throw ImageFormatError.vector
+        }
         return data
     }
 
