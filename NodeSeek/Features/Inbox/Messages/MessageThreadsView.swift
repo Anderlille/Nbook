@@ -58,7 +58,7 @@ struct MessageThreadsView: View {
         .task(id: isSelected) {
             guard isSelected else { return }
             while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(15)) } catch { return }
+                do { try await Task.sleep(for: .seconds(6)) } catch { return }
                 guard !Task.isCancelled, scenePhase.isPollingActive else { continue }
                 await load(force: true)
             }
