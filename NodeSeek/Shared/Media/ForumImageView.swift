@@ -70,7 +70,8 @@ struct ForumImageContent<Content: View>: View {
             guard canLoad, initialImage == nil, image == nil else { return }
             failed = false
             do {
-                if url.pathExtension.lowercased() == "svg" {
+                if url.pathExtension.lowercased() == "svg"
+                    || url.absoluteString.lowercased().contains(".svg") {
                     // ImageIO cannot decode SVG; WebKit draws it and hands back a bitmap.
                     let width = size == .thumbnail ? 320 : 720
                     if let rendered = await SVGImageRenderer.shared.image(for: url, width: CGFloat(width)) {

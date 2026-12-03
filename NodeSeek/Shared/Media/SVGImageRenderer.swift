@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WebKit
 
 /// ImageIO cannot decode SVG, so the card images some profiles embed have to be drawn by WebKit
@@ -22,41 +23,87 @@ final class SVGImageRenderer {
 
         let waiter = LoadWaiter()
         webView.navigationDelegate = waiter
-        webView.load(URLRequest(url: url))
-        guard await waiter.wait() else { return nil }
 
-        // The document's own height decides the crop, so no blank band is captured.
+        // takeSnapshot only returns an image for a view that is actually in a window, so the web
+        // view is hosted in an almost transparent one while it renders.
+        let host = OffscreenWindowHost(width: renderWidth, height: renderWidth)
+        host.attach(webView)
+
+        webView.load(URLRequest(url: url))
+        let loaded = await waiter.wait()
+        guard loaded else {
+            host.detach()
+            return nil
+        }
+
         let height = await webView.contentHeight(fallback: renderWidth)
-        webView.frame = CGRect(x: 0, y: 0, width: renderWidth, height: height)
+        host.resize(to: CGSize(width: renderWidth, height: height))
 
         let configuration = WKSnapshotConfiguration()
         configuration.rect = CGRect(x: 0, y: 0, width: renderWidth, height: height)
         configuration.snapshotWidth = NSNumber(value: Double(renderWidth))
-        guard let snapshot = try? await webView.takeSnapshot(configuration: configuration),
-              let image = snapshot.cgImage else { return nil }
+        let snapshot = try? await webView.takeSnapshot(configuration: configuration)
+        host.detach()
 
+        guard let image = snapshot?.cgImage else { return nil }
         cache[key] = image
         return image
     }
 }
 
+/// A barely visible window used only to give WebKit something to render into.
+@MainActor
+private final class OffscreenWindowHost {
+    private let window: UIWindow
+
+    init(width: CGFloat, height: CGFloat) {
+        window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: height))
+        window.windowScene = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first
+        window.windowLevel = .alert - 1
+        window.alpha = 0.01
+        window.isHidden = false
+    }
+
+    func attach(_ view: UIView) {
+        window.addSubview(view)
+        window.isHidden = false
+    }
+
+    func resize(to size: CGSize) {
+        window.frame = CGRect(origin: window.frame.origin, size: size)
+        window.subviews.first?.frame = CGRect(origin: .zero, size: size)
+    }
+
+    func detach() {
+        window.isHidden = true
+    }
+}
+
 private final class LoadWaiter: NSObject, WKNavigationDelegate {
     private var continuation: CheckedContinuation<Bool, Never>?
-    private var finished = false
+    private var result: Bool?
 
     func wait() async -> Bool {
-        await withCheckedContinuation { continuation in
+        // The load can finish before this is called; answer from the stored result then.
+        if let result { return result }
+        return await withCheckedContinuation { continuation in
+            if let result {
+                continuation.resume(returning: result)
+                return
+            }
             self.continuation = continuation
             Task { @MainActor in
                 try? await Task.sleep(for: .seconds(12))
-                self.resume(false)
+                self.finish(false)
             }
         }
     }
 
-    private func resume(_ value: Bool) {
-        guard !finished else { return }
-        finished = true
+    private func finish(_ value: Bool) {
+        guard result == nil else { return }
+        result = value
         continuation?.resume(returning: value)
         continuation = nil
     }
@@ -64,17 +111,17 @@ private final class LoadWaiter: NSObject, WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         // One more turn lets the SVG finish painting.
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(120))
-            self.resume(true)
+            try? await Task.sleep(for: .milliseconds(150))
+            self.finish(true)
         }
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        resume(false)
+        finish(false)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        resume(false)
+        finish(false)
     }
 }
 
