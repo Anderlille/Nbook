@@ -47,7 +47,9 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
         // Same as the feed: no bounce, so nothing moves and nothing can jump.
         // The list's first row is the search field, so the indicator sits below it, level with the
         // first row of content rather than inside the field.
-        .fixedTopRefresh(topPadding: 56) { await reload() }
+        // The search field is the list's first row; the indicator centres on the first row below it,
+        // which is the same place the pinned bar occupies on the feed.
+        .fixedTopRefresh(topPadding: 48) { await reload() }
         .background {
             if isSelected {
                 Color.clear.menuRefreshable { await reload() }
