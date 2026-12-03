@@ -43,11 +43,9 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
         .listStyle(.plain)
         .accessibilityHidden(!isSelected)
         .scrollContentBackground(.hidden)
-        // An empty inbox has no rows to scroll, so the list never bounces and the pull-to-refresh
-        // control never appears; forcing the bounce makes the spinner reachable.
-        .scrollBounceBehavior(.always, axes: .vertical)
         .readableContentMargins()
-        .refreshable { await reload() }
+        // Same as the feed: no bounce, so nothing moves and nothing can jump.
+        .fixedTopRefresh { await reload() }
         .background {
             if isSelected {
                 Color.clear.menuRefreshable { await reload() }
