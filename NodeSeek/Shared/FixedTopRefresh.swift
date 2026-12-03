@@ -70,7 +70,7 @@ private struct FixedTopRefreshModifier: ViewModifier {
                 if isRefreshing {
                     ProgressView()
                         .controlSize(.small)
-                        .padding(9)
+                        .padding(6)
                         .background(.regularMaterial, in: .circle)
                         // A hairline plus a deeper shadow: the material alone blurs into a card of
                         // a similar tone, leaving the circle hard to make out.

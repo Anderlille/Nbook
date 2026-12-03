@@ -151,7 +151,9 @@ private extension WKWebView {
           const img = document.images[0];
           if (!img || !img.complete || img.naturalWidth === 0) return "";
           const w = document.documentElement.clientWidth;
-          const h = img.getBoundingClientRect().height;
+          const box = img.getBoundingClientRect();
+          // Whichever is taller: the picture's own box, or what the document actually occupies.
+          const h = Math.max(box.height, box.bottom, document.body.scrollHeight);
           return JSON.stringify({ w: w, h: h });
         })()
         """
