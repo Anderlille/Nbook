@@ -47,7 +47,8 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
         // control never appears; forcing the bounce makes the spinner reachable.
         .scrollBounceBehavior(.always, axes: .vertical)
         .readableContentMargins()
-        .refreshable { await reload() }
+        // UIKit's control animates the gap it opens; SwiftUI's snaps it in one frame.
+        .nativeRefresh { await reload() }
         .background {
             if isSelected {
                 Color.clear.menuRefreshable { await reload() }
