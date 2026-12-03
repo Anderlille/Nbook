@@ -136,8 +136,6 @@ struct FeedView: View {
         .onSubmit(of: .search, submitSearch)
         .onChange(of: query) { if query.isEmpty { submittedQuery = "" } }
         .refreshable { await load(reset: true, force: true) }
-        // Keeps the system control but cancels the one-frame jump it makes when it opens.
-        .smoothRefreshInset()
         .menuRefreshable { await load(reset: true, force: true) }
         .task(id: requestKey) { await load(reset: true) }
         .task(id: account.revision) { if !recommended { await categories.refresh() } }
