@@ -1,4 +1,5 @@
 import NodeSeekClient
+import NodeSeekCore
 import SwiftUI
 
 struct ForumImageView: View {
