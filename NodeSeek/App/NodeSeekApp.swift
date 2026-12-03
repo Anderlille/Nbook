@@ -86,12 +86,18 @@ struct NodeSeekApp: App {
                     if phase == .active {
                         // A long stay in the background can leave the hidden web page's process
                         // dead; rebuilding it is cheaper than a relaunch.
-                        if let backgroundedAt, Date.now.timeIntervalSince(backgroundedAt) > 60 {
-                            account.website.resetPage()
-                        }
+                        let wasAwayLong = backgroundedAt.map { Date.now.timeIntervalSince($0) > 60 } ?? false
+                        if wasAwayLong { account.website.resetPage() }
                         backgroundedAt = nil
                         Task {
+                            // The first request on a rebuilt page can fail while the network and the
+                            // web view come back; one quiet retry keeps the offline notice away.
+                            if wasAwayLong { try? await Task.sleep(for: .milliseconds(400)) }
                             await account.refresh()
+                            if wasAwayLong {
+                                try? await Task.sleep(for: .milliseconds(1200))
+                                await account.refresh()
+                            }
                             if account.isLoggedIn { await account.inbox.refreshUnread() }
                             await runAutoSignIn()
                         }
