@@ -135,7 +135,8 @@ struct FeedView: View {
         #endif
         .onSubmit(of: .search, submitSearch)
         .onChange(of: query) { if query.isEmpty { submittedQuery = "" } }
-        .refreshable { await load(reset: true, force: true) }
+        // Owns the inset so the gap opens with an animation instead of the system's one-frame jump.
+        .manualRefresh { await load(reset: true, force: true) }
         .menuRefreshable { await load(reset: true, force: true) }
         .task(id: requestKey) { await load(reset: true) }
         .task(id: account.revision) { if !recommended { await categories.refresh() } }
