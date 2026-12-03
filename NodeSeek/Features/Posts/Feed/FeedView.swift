@@ -135,8 +135,11 @@ struct FeedView: View {
         #endif
         .onSubmit(of: .search, submitSearch)
         .onChange(of: query) { if query.isEmpty { submittedQuery = "" } }
-        // No bounce, no movement: the refresh indicator floats instead of opening a gap.
-        .fixedTopRefresh { await load(reset: true, force: true) }
+        // No bounce, no movement: the refresh indicator floats instead of opening a gap. It sits at
+        // the pinned bar's height when that bar is showing, and nearer the top when it is not.
+        .fixedTopRefresh(topPadding: pinnedPosts.isEmpty || isSearch ? 12 : 44) {
+            await load(reset: true, force: true)
+        }
         .menuRefreshable { await load(reset: true, force: true) }
         .task(id: requestKey) { await load(reset: true) }
         .task(id: account.revision) { if !recommended { await categories.refresh() } }
