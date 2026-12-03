@@ -95,14 +95,20 @@ private struct ForumImageBody: View {
     let image: CGImage
     let label: String
 
+    /// Wide enough for the reading column on iPad, never wider than the phone screen.
+    static var ceiling: CGFloat {
+        min(SeekLayout.columnWidth, UIScreen.main.bounds.width - 2 * SeekLayout.gutter)
+    }
+
     var body: some View {
         Image(image, scale: 1, label: Text(verbatim: label))
             .resizable()
             .scaledToFit()
             .frame(maxWidth: .infinity)
             // A container that proposes an unbounded width (a horizontal scroller, for one)
-            // would otherwise draw the picture at its natural size; the column is the ceiling.
-            .frame(maxWidth: SeekLayout.columnWidth)
+            // would otherwise draw the picture at its natural size. The ceiling is the narrower
+            // of the reading column and the screen, so a wide picture can never leave the bubble.
+            .frame(maxWidth: Self.ceiling)
     }
 }
 
