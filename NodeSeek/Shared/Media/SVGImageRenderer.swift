@@ -29,15 +29,22 @@ final class SVGImageRenderer {
         let host = OffscreenWindowHost(width: renderWidth, height: renderWidth)
         host.attach(webView)
 
-        webView.load(URLRequest(url: url))
+        // Loaded through an HTML wrapper that stretches the drawing to the viewport, so the capture
+        // has no empty margin and the picture always fills the card.
+        let html = """
+        <html><head><meta name="viewport" content="width=\(Int(renderWidth))"></head>
+        <body style="margin:0;background:transparent">
+        <img src="\(url.absoluteString)" style="width:100%;display:block">
+        </body></html>
+        """
+        webView.loadHTMLString(html, baseURL: nil)
         let loaded = await waiter.wait()
         guard loaded else {
             host.detach()
             return nil
         }
 
-        // The drawing itself decides the crop: a 480pt-wide card in a 720pt viewport would
-        // otherwise be captured with empty space beside it and drawn small.
+        // The wrapper makes the picture exactly as wide as the viewport, so only the height varies.
         let art = await webView.artboardSize(fallback: CGSize(width: renderWidth, height: renderWidth))
         host.resize(to: art)
 
@@ -133,9 +140,10 @@ private extension WKWebView {
     func artboardSize(fallback: CGSize) async -> CGSize {
         let script = """
         (() => {
-          const el = document.querySelector('svg') || document.body;
-          const box = el.getBoundingClientRect();
-          return JSON.stringify({ w: box.width, h: box.height });
+          const img = document.images[0];
+          const w = document.documentElement.clientWidth;
+          const h = img && img.complete ? img.getBoundingClientRect().height : 0;
+          return JSON.stringify({ w: w, h: h });
         })()
         """
         guard let raw = try? await evaluateJavaScript(script) as? String,
