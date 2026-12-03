@@ -14,6 +14,7 @@ private struct FixedTopRefreshModifier: ViewModifier {
     @State private var isRefreshing = false
     @State private var isAtTop = true
     @State private var pull: CGFloat = 0
+    @State private var refreshToken: UUID?
     /// Fired once per pull, the moment the threshold is crossed.
     @State private var didArm = false
     @State private var haptics = UIImpactFeedbackGenerator(style: .medium)
@@ -54,15 +55,16 @@ private struct FixedTopRefreshModifier: ViewModifier {
                         guard shouldRefresh else { return }
                         isRefreshing = true
                         haptics.prepare()
+                        let token = UUID()
+                        refreshToken = token
                         Task {
-                            // A request that never answers must not leave the indicator spinning.
-                            await withTaskGroup(of: Void.self) { group in
-                                group.addTask { await action() }
-                                group.addTask { try? await Task.sleep(for: .seconds(15)) }
-                                await group.next()
-                                group.cancelAll()
-                            }
-                            isRefreshing = false
+                            await action()
+                            if refreshToken == token { isRefreshing = false }
+                        }
+                        // A request that never answers must not leave the indicator spinning.
+                        Task {
+                            try? await Task.sleep(for: .seconds(15))
+                            if refreshToken == token { isRefreshing = false }
                         }
                     }
             )

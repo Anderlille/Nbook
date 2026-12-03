@@ -60,7 +60,11 @@ final class SVGImageRenderer {
         // window can show, which is why anything taller than the screen lost its bottom edge.
         let pdfConfiguration = WKPDFConfiguration()
         pdfConfiguration.rect = CGRect(origin: .zero, size: art)
-        let pdf = try? await webView.createPDF(configuration: pdfConfiguration)
+        let pdf: Data? = await withCheckedContinuation { continuation in
+            webView.createPDF(configuration: pdfConfiguration) { result in
+                continuation.resume(returning: try? result.get())
+            }
+        }
         host.detach()
 
         guard let pdf, let image = Self.rasterise(pdf, width: renderWidth) else { return nil }
