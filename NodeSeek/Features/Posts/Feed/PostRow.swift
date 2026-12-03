@@ -36,7 +36,8 @@ struct PostRow: View {
             }
             VStack(alignment: .leading, spacing: 5) {
                 Text(post.title)
-                    .font(.headline).foregroundStyle(Color.seekInk)
+                    .font(.system(size: density.titleSize, weight: .semibold))
+                    .foregroundStyle(Color.seekInk)
                     .lineSpacing(2)
                     .multilineTextAlignment(.leading)
                     .lineLimit(titleLineLimit)

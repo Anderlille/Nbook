@@ -128,19 +128,28 @@ private struct ScrollViewProbe: UIViewRepresentable {
             }
         }
 
-        /// The closest scroll view that actually contains this probe — a sibling page in the same
-        /// paging container must not win just because it has more content.
+        /// The innermost scroll view whose frame covers this probe. A probe sits behind its list,
+        /// not inside it, so ancestry alone cannot tell the two pages of a paging container apart.
         static func nearestList(around probe: UIView) -> UIScrollView? {
-            var parent = probe.superview
-            while let view = parent {
-                for sub in view.subviews {
-                    if let scroll = sub as? UIScrollView, probe.isDescendant(of: scroll) {
-                        return scroll
+            guard let window = probe.window else { return nil }
+            let point = probe.convert(CGPoint(x: probe.bounds.midX, y: probe.bounds.midY), to: window)
+            var best: UIScrollView?
+            var bestArea = CGFloat.greatestFiniteMagnitude
+            func walk(_ node: UIView) {
+                for sub in node.subviews {
+                    if let scroll = sub as? UIScrollView, scroll.window === window {
+                        let frame = scroll.convert(scroll.bounds, to: window)
+                        let area = frame.width * frame.height
+                        if frame.contains(point), area < bestArea {
+                            bestArea = area
+                            best = scroll
+                        }
                     }
+                    walk(sub)
                 }
-                parent = view.superview
             }
-            return nil
+            walk(window)
+            return best
         }
 
         private static func list(in view: UIView) -> UIScrollView? {

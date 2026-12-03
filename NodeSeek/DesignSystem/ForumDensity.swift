@@ -60,7 +60,17 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         case .relaxed: 16
         case .compact: 12
         case .fine: 8
-        case .dense: 5
+        case .dense: 8
+        }
+    }
+
+    /// Post titles shrink with the density so a tight card does not stay headline-sized.
+    var titleSize: CGFloat {
+        switch self {
+        case .relaxed: 17
+        case .compact: 16
+        case .fine: 15
+        case .dense: 14
         }
     }
 
@@ -108,7 +118,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         case .relaxed: showsHeader ? 16 : 20
         case .compact: showsHeader ? 12 : 14
         case .fine: showsHeader ? 8 : 10
-        case .dense: showsHeader ? 5 : 6
+        case .dense: showsHeader ? 8 : 9
         }
     }
 
