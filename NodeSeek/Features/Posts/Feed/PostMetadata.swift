@@ -96,7 +96,9 @@ struct PostMetadata: View {
 
     @ViewBuilder private func timestamp(_ date: Date?) -> some View {
         if let date {
-            Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
+            // A style-based text, not a format-based one: SwiftUI keeps the former up to date on
+            // its own, while the latter is frozen at whatever it read when the row was built.
+            (Text(date, style: .relative) + Text("前"))
                 .monospacedDigit().fixedSize()
         }
     }
