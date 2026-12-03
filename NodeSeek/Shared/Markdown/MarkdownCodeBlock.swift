@@ -18,11 +18,16 @@ struct MarkdownCodeBlock: View {
     }
 
     var body: some View {
-        Text(attributed(fontSize))
-            .foregroundStyle(isTerminal ? Color(white: 0.9) : .primary)
-            .textSelection(.enabled)
-            .fixedSize(horizontal: true, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        // The computed size normally fits, but a fixed-size text would spill out of the bubble if
+        // the estimate is off; the scroller keeps it inside whatever the card can give.
+        ScrollView(.horizontal) {
+            Text(attributed(fontSize))
+                .foregroundStyle(isTerminal ? Color(white: 0.9) : .primary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: true, vertical: true)
+        }
+        .scrollIndicators(.hidden)
+        .frame(maxWidth: .infinity, alignment: .leading)
             .background(widthReader)
             .padding(10)
             .background(isTerminal ? Color(white: 0.1) : Color.seekTray.opacity(0.65), in: .rect(cornerRadius: 12))
