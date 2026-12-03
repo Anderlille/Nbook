@@ -45,7 +45,7 @@ struct InboxList<Item: Identifiable, LeadingContent: View, Row: View>: View {
         .scrollContentBackground(.hidden)
         .readableContentMargins()
         // Same as the feed: no bounce, so nothing moves and nothing can jump.
-        .fixedTopRefresh(topPadding: 10) { await reload() }
+        .fixedTopRefresh(topPadding: 52) { await reload() }
         .background {
             if isSelected {
                 Color.clear.menuRefreshable { await reload() }

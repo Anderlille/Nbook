@@ -45,6 +45,8 @@ final class SVGImageRenderer {
         }
 
         // The wrapper makes the picture exactly as wide as the viewport, so only the height varies.
+        // Measured only once the picture has decoded: a half-loaded image reports a short height
+        // and the capture would clip its bottom.
         let art = await webView.artboardSize(fallback: CGSize(width: renderWidth, height: renderWidth))
         host.resize(to: art)
 
@@ -136,21 +138,27 @@ private final class LoadWaiter: NSObject, WKNavigationDelegate {
 }
 
 private extension WKWebView {
-    /// The size of the picture itself, not of the viewport it was drawn in.
+    /// The size of the picture itself, measured once it has actually decoded.
     func artboardSize(fallback: CGSize) async -> CGSize {
         let script = """
         (() => {
           const img = document.images[0];
+          if (!img || !img.complete || img.naturalWidth === 0) return "";
           const w = document.documentElement.clientWidth;
-          const h = img && img.complete ? img.getBoundingClientRect().height : 0;
+          const h = img.getBoundingClientRect().height;
           return JSON.stringify({ w: w, h: h });
         })()
         """
-        guard let raw = try? await evaluateJavaScript(script) as? String,
-              let data = raw.data(using: .utf8),
-              let size = try? JSONDecoder().decode(Artboard.self, from: data),
-              size.w > 20, size.h > 20 else { return fallback }
-        return CGSize(width: size.w, height: size.h)
+        for _ in 0..<30 {
+            if let raw = try? await evaluateJavaScript(script) as? String, !raw.isEmpty,
+               let data = raw.data(using: .utf8),
+               let size = try? JSONDecoder().decode(Artboard.self, from: data),
+               size.w > 20, size.h > 20 {
+                return CGSize(width: size.w, height: size.h)
+            }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        return fallback
     }
 
     private struct Artboard: Decodable {

@@ -58,7 +58,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         case .relaxed: 16
         case .compact: 12
         case .fine: 8
-        case .dense: 8
+        case .dense: 12
         }
     }
 
@@ -116,7 +116,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         case .relaxed: showsHeader ? 16 : 20
         case .compact: showsHeader ? 12 : 14
         case .fine: showsHeader ? 8 : 10
-        case .dense: showsHeader ? 8 : 9
+        case .dense: showsHeader ? 11 : 12
         }
     }
 
