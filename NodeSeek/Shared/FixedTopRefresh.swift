@@ -115,27 +115,32 @@ private struct ScrollViewProbe: UIViewRepresentable {
 
         func locate() {
             guard window != nil else { return }
-            var parent = superview
-            while let view = parent {
-                if let scroll = Self.list(in: view) {
-                    onScrollView(scroll)
-                    return
-                }
-                parent = view.superview
+            if let scroll = Self.nearestList(around: self) {
+                onScrollView(scroll)
+                return
             }
             // The scroll view may not be laid out yet; try again once it is.
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .milliseconds(300))
-                guard let self, self.window != nil else { return }
-                var parent = self.superview
-                while let view = parent {
-                    if let scroll = Self.list(in: view) {
-                        self.onScrollView(scroll)
-                        return
-                    }
-                    parent = view.superview
-                }
+                guard let self, self.window != nil,
+                      let scroll = Self.nearestList(around: self) else { return }
+                self.onScrollView(scroll)
             }
+        }
+
+        /// The closest scroll view that actually contains this probe — a sibling page in the same
+        /// paging container must not win just because it has more content.
+        static func nearestList(around probe: UIView) -> UIScrollView? {
+            var parent = probe.superview
+            while let view = parent {
+                for sub in view.subviews {
+                    if let scroll = sub as? UIScrollView, probe.isDescendant(of: scroll) {
+                        return scroll
+                    }
+                }
+                parent = view.superview
+            }
+            return nil
         }
 
         private static func list(in view: UIView) -> UIScrollView? {

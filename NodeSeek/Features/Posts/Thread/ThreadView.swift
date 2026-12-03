@@ -448,11 +448,6 @@ struct ThreadView: View {
                 .disabled(detail.locked == true || openingEditor)
         }
         Button("在官网查看", image: .inkWebsite) { Browser.open(post.url) }
-        if detail?.op.uid != account.user?.id {
-            // The site keeps its report form behind the logged-in page; opening it there keeps the
-            // session and the official reasons in one place.
-            Button("举报帖子", image: .inkWarning) { Browser.open(post.url) }
-        }
         Button("复制帖子链接", image: .inkCopyLink) {
             UIPasteboard.general.string = post.url.absoluteString
         }

@@ -53,33 +53,34 @@ final class SVGImageRenderer {
     }
 }
 
-/// A barely visible window used only to give WebKit something to render into.
+/// A barely visible container in the key window: `takeSnapshot` only renders views that are
+/// actually on screen, and a detached `UIWindow` does not count.
 @MainActor
 private final class OffscreenWindowHost {
-    private let window: UIWindow
+    private let container = UIView()
 
     init(width: CGFloat, height: CGFloat) {
-        window = UIWindow(frame: CGRect(x: 0, y: 0, width: width, height: height))
-        window.windowScene = UIApplication.shared.connectedScenes
-            .compactMap { $0 as? UIWindowScene }
-            .first
-        window.windowLevel = .alert - 1
-        window.alpha = 0.01
-        window.isHidden = false
+        container.frame = CGRect(x: 0, y: 0, width: width, height: height)
+        container.alpha = 0.01
+        container.isUserInteractionEnabled = false
+        if let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
+           let window = scene.windows.first(where: \.isKeyWindow) ?? scene.windows.first {
+            window.addSubview(container)
+        }
     }
 
     func attach(_ view: UIView) {
-        window.addSubview(view)
-        window.isHidden = false
+        container.addSubview(view)
+        view.frame = container.bounds
     }
 
     func resize(to size: CGSize) {
-        window.frame = CGRect(origin: window.frame.origin, size: size)
-        window.subviews.first?.frame = CGRect(origin: .zero, size: size)
+        container.frame = CGRect(origin: .zero, size: size)
+        container.subviews.first?.frame = CGRect(origin: .zero, size: size)
     }
 
     func detach() {
-        window.isHidden = true
+        container.removeFromSuperview()
     }
 }
 
