@@ -1,0 +1,131 @@
+import SwiftUI
+import UIKit
+
+/// Refresh without any pull-down movement.
+///
+/// The list's bounce is turned off, so pulling at the top cannot move the content — there is
+/// nothing left to jump when the refresh control engages. The pull is read from a drag gesture
+/// instead, and the indicator floats over the list rather than opening a gap.
+private struct FixedTopRefreshModifier: ViewModifier {
+    let action: () async -> Void
+
+    @State private var controller = FixedTopRefreshController()
+    @State private var isRefreshing = false
+    @State private var isAtTop = true
+    @State private var pull: CGFloat = 0
+
+    private let threshold: CGFloat = 64
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                ScrollViewProbe { scrollView in
+                    // No overscroll means no movement, and no movement means no jump.
+                    scrollView.bounces = false
+                    scrollView.alwaysBounceVertical = false
+                }
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
+            }
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top <= 1
+            } action: { _, top in
+                isAtTop = top
+            }
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 6)
+                    .onChanged { value in
+                        guard isAtTop, !isRefreshing, value.translation.height > 0 else { return }
+                        pull = value.translation.height
+                    }
+                    .onEnded { _ in
+                        let shouldRefresh = pull > threshold && !isRefreshing
+                        pull = 0
+                        guard shouldRefresh else { return }
+                        isRefreshing = true
+                        Task {
+                            await action()
+                            isRefreshing = false
+                        }
+                    }
+            )
+            .overlay(alignment: .top) {
+                if isRefreshing {
+                    ProgressView()
+                        .controlSize(.small)
+                        .padding(9)
+                        .background(.regularMaterial, in: .circle)
+                        .padding(.top, 6)
+                        .allowsHitTesting(false)
+                        .accessibilityLabel("正在刷新")
+                }
+            }
+    }
+}
+
+extension View {
+    /// Refreshes on a pull past the top without letting the content move at all.
+    func fixedTopRefresh(action: @escaping () async -> Void) -> some View {
+        modifier(FixedTopRefreshModifier(action: action))
+    }
+}
+
+@MainActor
+private final class FixedTopRefreshController {}
+
+private struct ScrollViewProbe: UIViewRepresentable {
+    let onScrollView: (UIScrollView) -> Void
+
+    func makeUIView(context: Context) -> ProbeView { ProbeView(onScrollView: onScrollView) }
+
+    func updateUIView(_ uiView: ProbeView, context: Context) {
+        uiView.onScrollView = onScrollView
+        uiView.locate()
+    }
+
+    final class ProbeView: UIView {
+        var onScrollView: (UIScrollView) -> Void
+
+        init(onScrollView: @escaping (UIScrollView) -> Void) {
+            self.onScrollView = onScrollView
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            locate()
+        }
+
+        func locate() {
+            guard window != nil else { return }
+            var parent = superview
+            while let view = parent {
+                if let scroll = Self.list(in: view) {
+                    onScrollView(scroll)
+                    return
+                }
+                parent = view.superview
+            }
+        }
+
+        private static func list(in view: UIView) -> UIScrollView? {
+            var best: UIScrollView?
+            var bestHeight: CGFloat = 0
+            func walk(_ node: UIView) {
+                for sub in node.subviews {
+                    if let scroll = sub as? UIScrollView, scroll.bounds.width > 0,
+                       scroll.contentSize.height > bestHeight {
+                        bestHeight = scroll.contentSize.height
+                        best = scroll
+                    }
+                    walk(sub)
+                }
+            }
+            walk(view)
+            return best
+        }
+    }
+}

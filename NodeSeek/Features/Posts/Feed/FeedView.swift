@@ -135,10 +135,8 @@ struct FeedView: View {
         #endif
         .onSubmit(of: .search, submitSearch)
         .onChange(of: query) { if query.isEmpty { submittedQuery = "" } }
-        // Anchors the top of the list, so the inset change the refresh control makes cannot push
-        // the content around: SwiftUI restores the anchor itself.
-        .defaultScrollAnchor(.top)
-        .refreshable { await load(reset: true, force: true) }
+        // No bounce, no movement: the refresh indicator floats instead of opening a gap.
+        .fixedTopRefresh { await load(reset: true, force: true) }
         .menuRefreshable { await load(reset: true, force: true) }
         .task(id: requestKey) { await load(reset: true) }
         .task(id: account.revision) { if !recommended { await categories.refresh() } }
