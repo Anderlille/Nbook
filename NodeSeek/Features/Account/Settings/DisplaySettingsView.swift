@@ -37,7 +37,7 @@ struct DisplaySettingsView: View {
             } header: {
                 SeekSectionTitle(title: "气泡与间距", detail: "列表和楼层同时生效")
             } footer: {
-                Text("「紧凑」缩小圆角与内边距；「精巧」是紧凑的 70%；「极简」去掉气泡背景，改用分隔线区分帖子。")
+                Text("「紧凑」缩小圆角与内边距；「精巧」是紧凑的 70%；「迷你」把气泡压到紧凑的 40%。")
             }
 
             Section {

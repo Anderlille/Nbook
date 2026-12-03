@@ -27,7 +27,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         case .relaxed: "宽松"
         case .compact: "紧凑"
         case .fine: "精巧"
-        case .dense: "极简"
+        case .dense: "迷你"
         }
     }
 
@@ -36,12 +36,12 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         case .relaxed: "原版留白，气泡圆润"
         case .compact: "缩小气泡与间距，一屏多看两帖"
         case .fine: "紧凑的 70%，气泡更小更省空间"
-        case .dense: "去掉气泡背景，只留分隔线"
+        case .dense: "紧凑的 40%，气泡最小"
         }
     }
 
     /// Whether the card paints its own rounded background. `dense` leaves the row flat.
-    var showsCardBackground: Bool { self != .dense }
+    var showsCardBackground: Bool { true }
 
     // MARK: - Feed rows
 
@@ -51,7 +51,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         // Every density that keeps bubbles keeps the shipped radius; only the spacing tightens.
         case .compact: 22
         case .fine: 22
-        case .dense: 0
+        case .dense: 22
         }
     }
 
@@ -60,7 +60,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         case .relaxed: 16
         case .compact: 12
         case .fine: 8
-        case .dense: 10
+        case .dense: 5
         }
     }
 
@@ -69,7 +69,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         case .relaxed: 10
         case .compact: 7
         case .fine: 5
-        case .dense: 6
+        case .dense: 3
         }
     }
 
@@ -78,7 +78,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         case .relaxed: 6
         case .compact: 4
         case .fine: 3
-        case .dense: 0
+        case .dense: 2
         }
     }
 
@@ -98,7 +98,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         case .relaxed: 20
         case .compact: 20
         case .fine: 20
-        case .dense: 0
+        case .dense: 20
         }
     }
 
@@ -108,7 +108,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         case .relaxed: showsHeader ? 16 : 20
         case .compact: showsHeader ? 12 : 14
         case .fine: showsHeader ? 8 : 10
-        case .dense: showsHeader ? 12 : 12
+        case .dense: showsHeader ? 5 : 6
         }
     }
 
@@ -117,7 +117,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         case .relaxed: showsHeader ? 15 : 20
         case .compact: showsHeader ? 11 : 14
         case .fine: showsHeader ? 8 : 10
-        case .dense: showsHeader ? 10 : 12
+        case .dense: showsHeader ? 4 : 6
         }
     }
 
@@ -126,7 +126,7 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         case .relaxed: 12
         case .compact: 8
         case .fine: 6
-        case .dense: 6
+        case .dense: 3
         }
     }
 
