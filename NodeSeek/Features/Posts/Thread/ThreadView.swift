@@ -401,6 +401,8 @@ struct ThreadView: View {
                 Task {
                     await load(force: true)
                     requestedFloor = floor
+                    // Setting the same value does not retrigger the task, so look again here.
+                    locateRequestedFloor()
                 }
                 return
             }
