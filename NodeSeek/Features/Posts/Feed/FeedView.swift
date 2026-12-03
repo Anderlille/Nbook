@@ -319,9 +319,7 @@ struct FeedView: View {
         .seekCanvas(margins: .keepsGutter)
         // Attached to the list itself, so the indicator is placed from the list's top edge and not
         // from the top of the screen.
-        // Centred on the pinned bar: the bar's row is 32pt tall and the indicator about 36pt, so
-        // it starts at the row's top edge.
-        .fixedTopRefresh(topPadding: 2) {
+        .fixedTopRefresh {
             await load(reset: true, force: true)
         }
         .contentMargins(.top, scrollToTopRequest == nil ? verticalMargin : 0, for: .scrollContent)

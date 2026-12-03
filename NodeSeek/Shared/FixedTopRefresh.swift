@@ -8,8 +8,10 @@ import UIKit
 /// instead, and the indicator floats over the list rather than opening a gap.
 private struct FixedTopRefreshModifier: ViewModifier {
     let action: () async -> Void
-    /// Distance from the top of the list to the indicator.
+    /// Distance from the top of the list to the indicator, used when no absolute position is set.
     var topPadding: CGFloat = 44
+    /// Screen position shared by every list, so the indicator sits at the same height everywhere.
+    var absoluteTop: CGFloat = 122
 
     @State private var isRefreshing = false
     @State private var isAtTop = true
@@ -69,22 +71,31 @@ private struct FixedTopRefreshModifier: ViewModifier {
                     }
             )
             .overlay(alignment: .top) {
-                if isRefreshing {
-                    ProgressView()
-                        .controlSize(.small)
-                        .padding(6)
-                        .background(.regularMaterial, in: .circle)
-                        // A hairline plus a deeper shadow: the material alone blurs into a card of
-                        // a similar tone, leaving the circle hard to make out.
-                        .overlay {
-                            Circle().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
-                        }
-                        .shadow(color: .black.opacity(0.10), radius: 12, y: 3)
-                        .padding(.top, topPadding)
-                        .allowsHitTesting(false)
-                        .accessibilityLabel("正在刷新")
+                GeometryReader { geometry in
+                    if isRefreshing {
+                        indicator
+                            .frame(maxWidth: .infinity)
+                            // Measured against the window, so a page whose list starts lower still
+                            // shows the indicator at the same height on screen.
+                            .offset(y: max(0, absoluteTop - geometry.frame(in: .global).minY))
+                    }
                 }
+                .allowsHitTesting(false)
             }
+    }
+
+    private var indicator: some View {
+        ProgressView()
+            .controlSize(.small)
+            .padding(6)
+            .background(.regularMaterial, in: .circle)
+            // A hairline plus a deeper shadow: the material alone blurs into a card of a similar
+            // tone, leaving the circle hard to make out.
+            .overlay {
+                Circle().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
+            }
+            .shadow(color: .black.opacity(0.10), radius: 12, y: 3)
+            .accessibilityLabel("正在刷新")
     }
 }
 
