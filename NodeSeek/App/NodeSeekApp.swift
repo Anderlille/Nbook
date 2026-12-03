@@ -70,7 +70,8 @@ struct NodeSeekApp: App {
                     guard scenePhase.isPollingActive, account.isLoggedIn else { return }
                     while !Task.isCancelled {
                         await account.inbox.refreshUnread()
-                        do { try await Task.sleep(for: .seconds(30)) } catch { return }
+                        // A count is a tiny request; polling it often is what makes the badge feel live.
+                        do { try await Task.sleep(for: .seconds(6)) } catch { return }
                     }
                 }
                 .task(id: scenePhase.isPollingActive) {
