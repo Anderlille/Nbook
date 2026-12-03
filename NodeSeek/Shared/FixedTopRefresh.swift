@@ -119,11 +119,25 @@ private struct ScrollViewProbe: UIViewRepresentable {
                 }
                 parent = view.superview
             }
+            // The scroll view may not be laid out yet; try again once it is.
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(300))
+                guard let self, self.window != nil else { return }
+                var parent = self.superview
+                while let view = parent {
+                    if let scroll = Self.list(in: view) {
+                        self.onScrollView(scroll)
+                        return
+                    }
+                    parent = view.superview
+                }
+            }
         }
 
         private static func list(in view: UIView) -> UIScrollView? {
             var best: UIScrollView?
-            var bestHeight: CGFloat = 0
+            // Start below zero so a scroll view that has not measured its content yet still wins.
+            var bestHeight: CGFloat = -1
             func walk(_ node: UIView) {
                 for sub in node.subviews {
                     if let scroll = sub as? UIScrollView, scroll.bounds.width > 0,
