@@ -18,7 +18,7 @@ struct UserBadges: View {
         let tint: Color
     }
 
-    private var level: Int? { user.level ?? fetchedLevel ?? LevelStore.shared.cached(user.uid) }
+    private var level: Int? { user.level ?? fetchedLevel }
 
     private var badges: [Badge] {
         var result: [Badge] = []
@@ -54,10 +54,9 @@ struct UserBadges: View {
 
     private func loadLevel() async {
         guard showsLevel, user.level == nil, account.isLoggedIn else { return }
-        if let known = LevelStore.shared.cached(user.uid) { fetchedLevel = known; return }
         // A recycled row must not keep showing the previous member's level while the next loads.
         fetchedLevel = nil
-        fetchedLevel = await LevelStore.shared.level(for: user.uid, using: account.website)
+        fetchedLevel = await account.website.userInfo(id: user.uid)?.rank
     }
 
     /// The site usually sends a label; a bare slug is translated when it is a known one.
