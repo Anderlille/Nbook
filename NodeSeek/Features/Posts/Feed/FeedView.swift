@@ -38,6 +38,8 @@ struct FeedView: View {
     @State private var collectionError: (postID: Int, collected: Bool, revision: Int, message: String)?
     @State private var showsCollectionError = false
     @State private var refreshID = UUID()
+    /// Bumped after every refresh so the relative timestamps are measured again.
+    @State private var timeToken = UUID()
     @State private var loadID = UUID()
     @State private var loadedKey: SiteRequestKey?
     @State private var loadedRefreshID: UUID?
@@ -315,12 +317,13 @@ struct FeedView: View {
                                 retry: { refreshID = UUID() }, verify: { showsVerification = true })
             }
         }
-        .environment(\.timestampToken, refreshID)
+        .environment(\.timestampToken, timeToken)
         .seekCanvas(margins: .keepsGutter)
         // Attached to the list itself, so the indicator is placed from the list's top edge and not
         // from the top of the screen.
         .fixedTopRefresh {
             await load(reset: true, force: true)
+            timeToken = UUID()
         }
         .contentMargins(.top, scrollToTopRequest == nil ? verticalMargin : 0, for: .scrollContent)
         .contentMargins(.bottom, verticalMargin, for: .scrollContent)
