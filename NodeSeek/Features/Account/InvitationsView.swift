@@ -110,7 +110,7 @@ struct InvitationsView: View {
                 await load()
             }
         }
-        .nativeRefresh {
+        .refreshable {
             await load(force: true)
         }
         .alert(

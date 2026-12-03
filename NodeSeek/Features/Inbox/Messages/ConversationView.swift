@@ -120,7 +120,7 @@ struct ConversationView: View {
                 Task { await load(force: true) }
             }
         }
-        .nativeRefresh { await refreshManually() }
+        .refreshable { await refreshManually() }
         .sheet(isPresented: $showsPreview) {
             ForumNavigationStack {
                 ScrollView { ForumMarkdown(markdown: messageText).padding(20).frame(maxWidth: .infinity, alignment: .leading) }

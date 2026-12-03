@@ -83,7 +83,7 @@ struct HomepageSettingsView: View {
             if hasChanges { saved = false }
         }
         .task { await load() }
-        .nativeRefresh { await load(force: true) }
+        .refreshable { await load(force: true) }
     }
 
     private func load(force: Bool = false) async {

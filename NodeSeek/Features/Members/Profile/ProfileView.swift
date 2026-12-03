@@ -73,7 +73,7 @@ struct ProfileView: View {
             ShareLink(item: profileURL) { Label("分享个人主页", image: .inkShareProfile) }
         }
         .task(id: "\(userID)|\(account.revision)") { await load() }
-        .nativeRefresh { await load(force: true) }
+        .refreshable { await load(force: true) }
         .sheet(isPresented: $showsSignIn) { SignInView() }
     }
 

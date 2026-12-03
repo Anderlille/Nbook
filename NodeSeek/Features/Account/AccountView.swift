@@ -116,7 +116,7 @@ struct AccountView: View {
                 .accessibilityLabel("账号设置")
             }
         }
-        .nativeRefresh { await account.refresh(force: true) }
+        .refreshable { await account.refresh(force: true) }
         .menuRefreshable { await account.refresh(force: true) }
         .task { await account.refresh() }
         .sheet(isPresented: $showsVerification) { WebsiteView(initialURL: NodeSeekRoute.home.url) }

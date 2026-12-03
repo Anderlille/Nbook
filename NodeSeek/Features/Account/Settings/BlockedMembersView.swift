@@ -105,7 +105,7 @@ struct BlockedMembersView: View {
         }
         .navigationTitle("屏蔽用户")
         .task { await load() }
-        .nativeRefresh { await load(force: true) }
+        .refreshable { await load(force: true) }
         .alert(
             pendingUnblock.map { "解除对「\($0.name)」的屏蔽？" } ?? "解除屏蔽？",
             isPresented: Binding(
