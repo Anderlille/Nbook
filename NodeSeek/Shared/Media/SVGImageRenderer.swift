@@ -56,13 +56,14 @@ final class SVGImageRenderer {
         webView.layoutIfNeeded()
         try? await Task.sleep(for: .milliseconds(120))
 
-        let configuration = WKSnapshotConfiguration()
-        configuration.rect = CGRect(origin: .zero, size: art)
-        configuration.snapshotWidth = NSNumber(value: Double(renderWidth))
-        let snapshot = try? await webView.takeSnapshot(configuration: configuration)
+        // A PDF capture draws the whole document; a screenshot only captures what the hosting
+        // window can show, which is why anything taller than the screen lost its bottom edge.
+        let pdfConfiguration = WKPDFConfiguration()
+        pdfConfiguration.rect = CGRect(origin: .zero, size: art)
+        let pdf = try? await webView.createPDF(configuration: pdfConfiguration)
         host.detach()
 
-        guard let image = snapshot?.cgImage else { return nil }
+        guard let pdf, let image = Self.rasterise(pdf, width: renderWidth) else { return nil }
         cache[key] = image
         return image
     }
@@ -96,6 +97,29 @@ private final class OffscreenWindowHost {
 
     func detach() {
         container.removeFromSuperview()
+    }
+}
+
+private extension SVGImageRenderer {
+    /// Turns the first PDF page into a bitmap at the requested width.
+    static func rasterise(_ data: Data, width: CGFloat) -> CGImage? {
+        guard let provider = CGDataProvider(data: data as CFData),
+              let document = CGPDFDocument(provider),
+              let page = document.page(at: 1) else { return nil }
+        let box = page.getBoxRect(.mediaBox)
+        guard box.width > 0, box.height > 0 else { return nil }
+        let scale = width / box.width
+        let size = CGSize(width: width, height: box.height * scale)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.opaque = false
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
+        let image = renderer.image { context in
+            let cg = context.cgContext
+            cg.translateBy(x: 0, y: size.height)
+            cg.scaleBy(x: scale, y: -scale)
+            cg.drawPDFPage(page)
+        }
+        return image.cgImage
     }
 }
 
