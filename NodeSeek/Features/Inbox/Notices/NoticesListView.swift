@@ -93,8 +93,9 @@ struct NoticesListView: View {
         // A background poll may already be running. Join it instead of returning at once: a pull
         // that finished in two frames retracted the refresh control mid-gesture and read as a hitch.
         if let inFlight {
-            await inFlight.value
-            return
+            // A pull must fetch fresh data: waiting for the poll in flight would hand back the
+            // answer it already started with, which is exactly what the reader just asked past.
+            if force { inFlight.cancel() } else { await inFlight.value; return }
         }
         let task = Task { @MainActor in await performLoad(force: force) }
         inFlight = task

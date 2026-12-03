@@ -194,8 +194,9 @@ struct MessageThreadsView: View {
         // The 30s poll and a pull-to-refresh must not collide: joining the request already in
         // flight keeps the spinner open for the real duration instead of returning at once.
         if let inFlight {
-            await inFlight.value
-            return
+            // A pull must fetch fresh data: waiting for the poll in flight would hand back the
+            // answer it already started with, which is exactly what the reader just asked past.
+            if force { inFlight.cancel() } else { await inFlight.value; return }
         }
         let task = Task { @MainActor in await performLoad(force: force) }
         inFlight = task
