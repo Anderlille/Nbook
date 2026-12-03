@@ -66,7 +66,12 @@ private struct FixedTopRefreshModifier: ViewModifier {
                         .controlSize(.small)
                         .padding(9)
                         .background(.regularMaterial, in: .circle)
-                        .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+                        // A hairline plus a deeper shadow: the material alone blurs into a card of
+                        // a similar tone, leaving the circle hard to make out.
+                        .overlay {
+                            Circle().strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.5)
+                        }
+                        .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
                         .padding(.top, topPadding)
                         .allowsHitTesting(false)
                         .accessibilityLabel("正在刷新")
