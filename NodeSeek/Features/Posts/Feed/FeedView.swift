@@ -47,9 +47,6 @@ struct FeedView: View {
     @State private var picksSearchCategory = false
     /// Pinned posts stay folded until the reader pulls the list down or taps the bar.
     @State private var showsPinnedPosts = false
-    // TEMPORARY diagnostics: the largest single-step change seen in each scroll value.
-    @State private var debugMaxOffsetDelta: CGFloat = 0
-    @State private var debugMaxInsetDelta: CGFloat = 0
     @State private var isSearchExpanded = false
     @FocusState private var isSearchFocused: Bool
     @ScaledMetric(relativeTo: .body) private var actionSymbolSize = 20.0
@@ -139,29 +136,7 @@ struct FeedView: View {
         .onSubmit(of: .search, submitSearch)
         .onChange(of: query) { if query.isEmpty { submittedQuery = "" } }
         .refreshable { await load(reset: true, force: true) }
-        .onScrollGeometryChange(for: CGSize.self) { geometry in
-            CGSize(width: geometry.contentOffset.y, height: geometry.contentInsets.top)
-        } action: { old, new in
-            debugMaxOffsetDelta = max(debugMaxOffsetDelta, abs(new.width - old.width))
-            debugMaxInsetDelta = max(debugMaxInsetDelta, abs(new.height - old.height))
-        }
-        .overlay(alignment: .bottom) {
-            HStack(spacing: 10) {
-                Text(String(format: "位移 %.0f ｜ 内边距 %.0f",
-                            debugMaxOffsetDelta, debugMaxInsetDelta))
-                    .font(.caption2.monospaced())
-                Button("清零") {
-                    debugMaxOffsetDelta = 0
-                    debugMaxInsetDelta = 0
-                }
-                .font(.caption2)
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(.black.opacity(0.75), in: .capsule)
-            .foregroundStyle(.white)
-            .padding(.bottom, 8)
-        }
+        .smoothRefreshTravel()
         .menuRefreshable { await load(reset: true, force: true) }
         .task(id: requestKey) { await load(reset: true) }
         .task(id: account.revision) { if !recommended { await categories.refresh() } }
