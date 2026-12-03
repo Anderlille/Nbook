@@ -12,7 +12,8 @@ enum DisplaySettings {
 /// How much chrome post cards and reply bubbles carry.
 ///
 /// The feed and the thread read the same value, so one choice tightens the whole app.
-/// `relaxed` is the shipped look; the other two trade breathing room for density.
+/// `relaxed` is the shipped look; the others trade breathing room for density, and every one of
+/// them keeps the bubble.
 enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
     case relaxed
     case compact
@@ -39,9 +40,6 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         case .dense: "紧凑的 40%，气泡最小"
         }
     }
-
-    /// Whether the card paints its own rounded background. `dense` leaves the row flat.
-    var showsCardBackground: Bool { true }
 
     // MARK: - Feed rows
 

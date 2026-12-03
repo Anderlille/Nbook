@@ -52,16 +52,12 @@ struct PostRow: View {
         // spare height split evenly above and below instead of opening a gap under a short title.
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background {
-            if density.showsCardBackground {
-                shape.fill(Color.seekCard)
-                    .overlay {
-                        if isSelected {
-                            shape.fill(Color.seekGreen.opacity(0.06))
-                        }
+            shape.fill(Color.seekCard)
+                .overlay {
+                    if isSelected {
+                        shape.fill(Color.seekGreen.opacity(0.06))
                     }
-            } else if isSelected {
-                shape.fill(Color.seekGreen.opacity(0.06))
-            }
+                }
         }
         .overlay {
             if isSelected {
@@ -112,14 +108,13 @@ extension View {
     }
 }
 
-/// The card floats on the canvas in the relaxed and compact densities; the dense one lets the
-/// list's own separators do the dividing instead.
+/// The card floats on the canvas in every density; only its padding and radius change.
 private struct PostCardRowChrome: ViewModifier {
     @AppStorage(DisplaySettings.density) private var density: ForumDensity = .relaxed
 
     func body(content: Content) -> some View {
         content
-            .listRowSeparator(density.showsCardBackground ? .hidden : .visible)
+            .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: density.rowVerticalInset,
                                       leading: density.rowHorizontalInset,

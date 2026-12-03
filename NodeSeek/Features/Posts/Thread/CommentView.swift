@@ -60,7 +60,7 @@ struct CommentView: View {
         .padding(.bottom, DockMetrics.cardInset)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            if showsHeader, drawsCard, density.showsCardBackground {
+            if showsHeader, drawsCard {
                 let shape = RoundedRectangle(cornerRadius: density.commentCornerRadius, style: .continuous)
                 shape.fill(Color.seekCard)
                     .overlay { if let highlightTint { shape.fill(highlightTint.opacity(0.04)) } }
@@ -75,15 +75,9 @@ struct CommentView: View {
         }
         // Inside the shared surface a hairline is the only thing separating one reply from the next.
         .overlay(alignment: .top) {
-            if showsHeader, !drawsCard, density.showsCardBackground {
+            if showsHeader, !drawsCard {
                 Rectangle().fill(Color.seekHairline).frame(height: 0.5)
                     .padding(.horizontal, horizontalPadding)
-            }
-        }
-        // Without the bubble, a hairline is what keeps one reply from running into the next.
-        .overlay(alignment: .bottom) {
-            if showsHeader, !density.showsCardBackground {
-                Rectangle().fill(Color.seekHairline).frame(height: 0.5)
             }
         }
         // Lets the design tests measure the card's edges; VoiceOver still reads each part on its own.

@@ -170,9 +170,7 @@ struct ThreadView: View {
             // The post and its replies share one surface, so the discussion reads as a continuation
             // of the post instead of a stack of unrelated cards.
             .background {
-                if density.showsCardBackground {
-                    RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.seekCard)
-                }
+                RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.seekCard)
             }
             .frame(maxWidth: SeekLayout.readableWidth).frame(maxWidth: .infinity)
             .padding(.horizontal, SeekLayout.gutter).padding(.vertical, 12)

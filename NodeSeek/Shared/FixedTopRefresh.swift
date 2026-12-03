@@ -11,7 +11,6 @@ private struct FixedTopRefreshModifier: ViewModifier {
     /// Distance from the top of the list to the indicator.
     var topPadding: CGFloat = 44
 
-    @State private var controller = FixedTopRefreshController()
     @State private var isRefreshing = false
     @State private var isAtTop = true
     @State private var pull: CGFloat = 0
@@ -83,9 +82,6 @@ extension View {
         modifier(FixedTopRefreshModifier(action: action, topPadding: topPadding))
     }
 }
-
-@MainActor
-private final class FixedTopRefreshController {}
 
 private struct ScrollViewProbe: UIViewRepresentable {
     let onScrollView: (UIScrollView) -> Void

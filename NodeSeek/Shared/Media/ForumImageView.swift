@@ -107,7 +107,10 @@ private struct ForumImageBody: View {
 
     /// Wide enough for the reading column on iPad, never wider than the phone screen.
     static var ceiling: CGFloat {
-        min(SeekLayout.columnWidth, UIScreen.main.bounds.width - 2 * SeekLayout.gutter)
+        let screen = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .first?.screen.bounds.width ?? SeekLayout.columnWidth
+        return min(SeekLayout.columnWidth, screen - 2 * SeekLayout.gutter)
     }
 
     var body: some View {

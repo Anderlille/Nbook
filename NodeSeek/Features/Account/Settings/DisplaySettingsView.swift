@@ -155,15 +155,8 @@ private struct DensityPreview: View {
         .padding(density.rowPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
-            if density.showsCardBackground {
-                RoundedRectangle(cornerRadius: density.rowCornerRadius, style: .continuous)
-                    .fill(Color.seekCard)
-            }
-        }
-        .overlay(alignment: .bottom) {
-            if !density.showsCardBackground {
-                Rectangle().fill(Color.seekHairline).frame(height: 0.5)
-            }
+            RoundedRectangle(cornerRadius: density.rowCornerRadius, style: .continuous)
+                .fill(Color.seekCard)
         }
     }
 }
