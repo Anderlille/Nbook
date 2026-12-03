@@ -19,6 +19,8 @@ final class SiteReader {
     /// The address the page has just finished loading, until something reads it.
     /// The sign-in check loads the default feed, so the first feed request needn't fetch it again.
     private var loadedDocument: URL?
+    /// Set when the page is rebuilt; the next transient failure gets one more try.
+    private var retryAfterReset = false
     private static let firstDocument = NodeSeekRoute.feed(category: "", sort: .replyTime, page: 1).url
 
     /// Drops the hidden web page without touching the signed-in state.
@@ -29,6 +31,7 @@ final class SiteReader {
         operationID = UUID()
         loadedDocument = nil
         storedPage = nil
+        retryAfterReset = true
     }
 
     func resetAuthentication() {
@@ -204,6 +207,19 @@ final class SiteReader {
     }
 
     func documentData(_ url: URL, extraction: String, checkingPostAccess: Bool = false) async throws -> Data {
+        do {
+            return try await loadDocument(url, extraction: extraction, checkingPostAccess: checkingPostAccess)
+        } catch let error as URLError where retryAfterReset && error.isTransientNetwork {
+            // The first request on a page rebuilt after the app came back can lose the race with
+            // the network; one quiet retry saves the reader from a bogus offline notice.
+            retryAfterReset = false
+            resetPage()
+            try? await Task.sleep(for: .milliseconds(400))
+            return try await loadDocument(url, extraction: extraction, checkingPostAccess: checkingPostAccess)
+        }
+    }
+
+    private func loadDocument(_ url: URL, extraction: String, checkingPostAccess: Bool) async throws -> Data {
         if page.url == nil || authentication == nil { _ = try await account() }
         needsWebsite = false
         if loadedDocument == url {
