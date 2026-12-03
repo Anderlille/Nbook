@@ -51,7 +51,9 @@ private final class RefreshTravelSmoother {
                   let new = change.newValue?.top,
                   abs(new - old) > 20 else { return }
 
-            let target = view.contentOffset.y
+            // The resting place is the top of the content with the new gap open — not wherever the
+            // system happened to leave the offset, which is what made the list leap.
+            let target = -new
             let origin = self.stableOffset
             guard abs(target - origin) > 20 else { return }
 
