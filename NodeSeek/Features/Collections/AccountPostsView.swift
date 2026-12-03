@@ -46,7 +46,7 @@ struct AccountPostsView: View {
         .task(id: revision) {
             if loadedRevision != revision { await load() }
         }
-        .refreshable { await load(force: true) }
+        .nativeRefresh { await load(force: true) }
         .confirmationDialog("取消这篇帖子的收藏？", isPresented: $confirmsRemoval, titleVisibility: .visible) {
             Button("取消收藏", role: .destructive) { Task { await remove() } }
             Button("保留", role: .cancel) { removing = nil }

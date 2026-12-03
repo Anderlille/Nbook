@@ -55,7 +55,7 @@ struct CategoryPicker: View {
             .navigationTitle("选择版块").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
             .task { await categories.refresh() }
-            .refreshable { await categories.refresh(force: true) }
+            .nativeRefresh { await categories.refresh(force: true) }
         }
         .presentationDragIndicator(.visible)
     }

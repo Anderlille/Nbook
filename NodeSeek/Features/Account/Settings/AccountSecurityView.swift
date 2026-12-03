@@ -96,7 +96,7 @@ struct AccountSecurityView: View {
                 Task { await load(force: true) }
             }
         }
-        .refreshable { await load(force: true) }
+        .nativeRefresh { await load(force: true) }
     }
 
     private func load(force: Bool = false) async {

@@ -33,7 +33,7 @@ struct LedgerView: View {
         .seekGroupedList().navigationTitle(kind.title)
         .toolbar { if kind == .stardust { NavigationLink { StardustTransferView(userID:userID) } label: { Label("转账",image: .inkTransferDust) } } }
         .task { if loader.value == nil { await load() } }
-        .refreshable { await load(force: true); await account.refresh() }
+        .nativeRefresh { await load(force: true); await account.refresh() }
     }
 
     private func hasNextPage(_ data: AccountPage<LedgerEntry>) -> Bool {

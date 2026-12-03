@@ -166,7 +166,7 @@ struct StardustHistoryView: View {
                   latest != balanceAtLastLoad else { return }
             Task { await load(force: true) }
         }
-        .refreshable {
+        .nativeRefresh {
             await load(force: true)
             if isOwnHistory {
                 await account.refresh(force: true)

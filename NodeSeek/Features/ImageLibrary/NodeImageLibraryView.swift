@@ -247,7 +247,7 @@ struct NodeImageLibraryView: View {
             pickedPhotos = []
             add(photos.map(NodeImageInput.photo))
         }
-        .refreshable { await load() }
+        .nativeRefresh { await load() }
         .alert(
             pendingDeletion.count > 1 ? "删除这 \(pendingDeletion.count) 张图片？" : "删除这张图片？",
             isPresented: $confirmsDelete

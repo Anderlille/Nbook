@@ -127,7 +127,7 @@ struct AccountProgressView: View {
                 await account.refresh()
             }
         }
-        .refreshable {
+        .nativeRefresh {
             await refreshAll()
         }
     }

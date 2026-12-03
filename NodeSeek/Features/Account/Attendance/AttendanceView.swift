@@ -138,7 +138,7 @@ struct AttendanceView: View {
                 await load(force: true)
             }
         }
-        .refreshable { await load(force: true) }
+        .nativeRefresh { await load(force: true) }
     }
 
     private func load(force: Bool = false, nextPage: Bool = false) async {

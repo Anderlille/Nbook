@@ -142,7 +142,7 @@ struct TelegramSettingsView: View {
                 await load()
             }
         }
-        .refreshable { await load() }
+        .nativeRefresh { await load() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active, awaitsWebsite else { return }
             awaitsWebsite = false

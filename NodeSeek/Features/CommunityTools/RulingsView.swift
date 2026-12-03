@@ -58,7 +58,7 @@ struct RulingsView: View {
                 await load()
             }
         }
-        .refreshable {
+        .nativeRefresh {
             await load(force: true)
         }
     }

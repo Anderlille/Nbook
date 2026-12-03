@@ -139,7 +139,7 @@ struct WebsitePreferencesView: View {
                 await load()
             }
         }
-        .refreshable { await load() }
+        .nativeRefresh { await load() }
     }
 
     private func load() async {

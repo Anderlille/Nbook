@@ -20,7 +20,7 @@ struct ConnectionsView: View {
                     }
                 }
             }.seekGroupedList()
-        }.navigationTitle(follows ? "我的关注" : "我的粉丝").task { await load() }.refreshable { await load(force:true) }
+        }.navigationTitle(follows ? "我的关注" : "我的粉丝").task { await load() }.nativeRefresh { await load(force:true) }
     }
     private func load(force: Bool = false) async { await loader.load(account.website, .connections(follows: follows),force:force) }
 }
