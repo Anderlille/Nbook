@@ -36,11 +36,13 @@ final class SVGImageRenderer {
             return nil
         }
 
-        let height = await webView.contentHeight(fallback: renderWidth)
-        host.resize(to: CGSize(width: renderWidth, height: height))
+        // The drawing itself decides the crop: a 480pt-wide card in a 720pt viewport would
+        // otherwise be captured with empty space beside it and drawn small.
+        let art = await webView.artboardSize(fallback: CGSize(width: renderWidth, height: renderWidth))
+        host.resize(to: art)
 
         let configuration = WKSnapshotConfiguration()
-        configuration.rect = CGRect(x: 0, y: 0, width: renderWidth, height: height)
+        configuration.rect = CGRect(origin: .zero, size: art)
         configuration.snapshotWidth = NSNumber(value: Double(renderWidth))
         let snapshot = try? await webView.takeSnapshot(configuration: configuration)
         host.detach()
@@ -126,11 +128,24 @@ private final class LoadWaiter: NSObject, WKNavigationDelegate {
 }
 
 private extension WKWebView {
-    func contentHeight(fallback: CGFloat) async -> CGFloat {
-        let value = try? await evaluateJavaScript(
-            "Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)"
-        )
-        guard let number = value as? NSNumber, number.doubleValue > 40 else { return fallback }
-        return CGFloat(number.doubleValue)
+    /// The size of the picture itself, not of the viewport it was drawn in.
+    func artboardSize(fallback: CGSize) async -> CGSize {
+        let script = """
+        (() => {
+          const el = document.querySelector('svg') || document.body;
+          const box = el.getBoundingClientRect();
+          return JSON.stringify({ w: box.width, h: box.height });
+        })()
+        """
+        guard let raw = try? await evaluateJavaScript(script) as? String,
+              let data = raw.data(using: .utf8),
+              let size = try? JSONDecoder().decode(Artboard.self, from: data),
+              size.w > 20, size.h > 20 else { return fallback }
+        return CGSize(width: size.w, height: size.h)
+    }
+
+    private struct Artboard: Decodable {
+        let w: Double
+        let h: Double
     }
 }
