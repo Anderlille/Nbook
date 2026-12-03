@@ -13,6 +13,7 @@ struct PostMetadata: View {
     var showsViewCount = true
     var showsCategory = true
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.timestampToken) private var timestampToken
 
     var body: some View {
         Group {
@@ -96,10 +97,11 @@ struct PostMetadata: View {
 
     @ViewBuilder private func timestamp(_ date: Date?) -> some View {
         if let date {
-            // A style-based text, not a format-based one: SwiftUI keeps the former up to date on
-            // its own, while the latter is frozen at whatever it read when the row was built.
-            (Text(date, style: .relative) + Text("前"))
+            // Formatted when the row is built. The id ties it to the list's refresh, so pulling
+            // rebuilds the label and the relative time is measured again.
+            Text(date, format: .relative(presentation: .named, unitsStyle: .abbreviated))
                 .monospacedDigit().fixedSize()
+                .id(timestampToken)
         }
     }
 
@@ -117,4 +119,9 @@ struct PostMetadata: View {
         }
         .lineLimit(1).fixedSize()
     }
+}
+
+extension EnvironmentValues {
+    /// Changes on every refresh, so relative timestamps are rebuilt instead of kept from before.
+    @Entry var timestampToken: UUID? = nil
 }

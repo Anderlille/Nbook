@@ -315,6 +315,7 @@ struct FeedView: View {
                                 retry: { refreshID = UUID() }, verify: { showsVerification = true })
             }
         }
+        .environment(\.timestampToken, refreshID)
         .seekCanvas(margins: .keepsGutter)
         // Attached to the list itself, so the indicator is placed from the list's top edge and not
         // from the top of the screen.
