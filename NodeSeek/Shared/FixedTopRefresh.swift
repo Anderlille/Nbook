@@ -13,6 +13,9 @@ private struct FixedTopRefreshModifier: ViewModifier {
     @State private var isRefreshing = false
     @State private var isAtTop = true
     @State private var pull: CGFloat = 0
+    /// Fired once per pull, the moment the threshold is crossed.
+    @State private var didArm = false
+    @State private var haptics = UIImpactFeedbackGenerator(style: .medium)
 
     private let threshold: CGFloat = 64
 
@@ -37,12 +40,19 @@ private struct FixedTopRefreshModifier: ViewModifier {
                     .onChanged { value in
                         guard isAtTop, !isRefreshing, value.translation.height > 0 else { return }
                         pull = value.translation.height
+                        // Nothing moves on screen, so the threshold has to be felt.
+                        if pull >= threshold, !didArm {
+                            didArm = true
+                            haptics.impactOccurred()
+                        }
                     }
                     .onEnded { _ in
                         let shouldRefresh = pull > threshold && !isRefreshing
                         pull = 0
+                        didArm = false
                         guard shouldRefresh else { return }
                         isRefreshing = true
+                        haptics.prepare()
                         Task {
                             await action()
                             isRefreshing = false
