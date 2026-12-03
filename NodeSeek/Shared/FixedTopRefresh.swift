@@ -58,7 +58,7 @@ private struct FixedTopRefreshModifier: ViewModifier {
                             // A request that never answers must not leave the indicator spinning.
                             await withTaskGroup(of: Void.self) { group in
                                 group.addTask { await action() }
-                                group.addTask { try? await Task.sleep(for: .seconds(20)) }
+                                group.addTask { try? await Task.sleep(for: .seconds(15)) }
                                 await group.next()
                                 group.cancelAll()
                             }
