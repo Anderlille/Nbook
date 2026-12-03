@@ -318,7 +318,7 @@ struct FeedView: View {
         .seekCanvas(margins: .keepsGutter)
         // Attached to the list itself, so the indicator is placed from the list's top edge and not
         // from the top of the screen.
-        .fixedTopRefresh(topPadding: pinnedPosts.isEmpty || isSearch ? 12 : 40) {
+        .fixedTopRefresh(topPadding: 12) {
             await load(reset: true, force: true)
         }
         .contentMargins(.top, scrollToTopRequest == nil ? verticalMargin : 0, for: .scrollContent)
