@@ -9,8 +9,26 @@ struct NotificationsView: View {
     @State private var isMarkingRead = false
     @State private var confirmsRead = false
     @State private var readError: String?
+    // TEMPORARY: dials in where the refresh indicator sits; removed once the value is settled.
+    @State private var debugRefreshTop: Double = 56
 
     private var title: String { desktopTab == .messages ? "私聊" : "通知" }
+
+    private var debugRefreshSlider: some View {
+        HStack(spacing: 10) {
+            Text("圈位置").font(.caption2).foregroundStyle(.secondary)
+            Slider(value: $debugRefreshTop, in: 0...120, step: 1)
+                .frame(width: 180)
+            Text("\(Int(debugRefreshTop))").font(.caption2.monospaced())
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .background(.regularMaterial, in: .capsule)
+        .padding(.bottom, 8)
+        .onChange(of: debugRefreshTop) { _, value in
+            UserDefaults.standard.set(value, forKey: "debug.refreshTopPadding")
+        }
+    }
 
     var body: some View {
         Group {
@@ -30,6 +48,9 @@ struct NotificationsView: View {
             }
         }
         .background(Color.seekCanvas.ignoresSafeArea())
+        .overlay(alignment: .bottom) {
+            if desktopTab == nil { debugRefreshSlider }
+        }
         .navigationTitle(title)
         .toolbarVisibility(.hidden, for: .navigationBar)
         .alert("无法标为已读", isPresented: Binding(

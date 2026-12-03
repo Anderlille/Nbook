@@ -10,6 +10,9 @@ private struct FixedTopRefreshModifier: ViewModifier {
     let action: () async -> Void
     /// Distance from the top of the list to the indicator.
     var topPadding: CGFloat = 44
+    /// TEMPORARY: lets the position be dialled in on device instead of guessed.
+    var usesDebugPadding = false
+    @AppStorage("debug.refreshTopPadding") private var debugTopPadding: Double = -1
 
     @State private var isRefreshing = false
     @State private var isAtTop = true
@@ -55,7 +58,13 @@ private struct FixedTopRefreshModifier: ViewModifier {
                         isRefreshing = true
                         haptics.prepare()
                         Task {
-                            await action()
+                            // A request that never answers must not leave the indicator spinning.
+                            await withTaskGroup(of: Void.self) { group in
+                                group.addTask { await action() }
+                                group.addTask { try? await Task.sleep(for: .seconds(20)) }
+                                await group.next()
+                                group.cancelAll()
+                            }
                             isRefreshing = false
                         }
                     }
@@ -72,7 +81,8 @@ private struct FixedTopRefreshModifier: ViewModifier {
                             Circle().strokeBorder(Color.primary.opacity(0.08), lineWidth: 0.5)
                         }
                         .shadow(color: .black.opacity(0.10), radius: 12, y: 3)
-                        .padding(.top, topPadding)
+                        .padding(.top, usesDebugPadding && debugTopPadding >= 0
+                                 ? CGFloat(debugTopPadding) : topPadding)
                         .allowsHitTesting(false)
                         .accessibilityLabel("正在刷新")
                 }
@@ -83,8 +93,10 @@ private struct FixedTopRefreshModifier: ViewModifier {
 extension View {
     /// Refreshes on a pull past the top without letting the content move at all.
     func fixedTopRefresh(topPadding: CGFloat = 44,
+                         usesDebugPadding: Bool = false,
                          action: @escaping () async -> Void) -> some View {
-        modifier(FixedTopRefreshModifier(action: action, topPadding: topPadding))
+        modifier(FixedTopRefreshModifier(action: action, topPadding: topPadding,
+                                         usesDebugPadding: usesDebugPadding))
     }
 }
 
