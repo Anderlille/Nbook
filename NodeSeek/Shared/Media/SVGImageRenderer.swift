@@ -180,8 +180,9 @@ private extension WKWebView {
           if (!img || !img.complete || img.naturalWidth === 0) return "";
           const w = document.documentElement.clientWidth;
           const box = img.getBoundingClientRect();
-          // Whichever is taller: the picture's own box, or what the document actually occupies.
-          const h = Math.max(box.height, box.bottom, document.body.scrollHeight);
+          // The picture's own box only: the body fills the viewport, so its scroll height says
+          // nothing about how tall the picture is and would pad the capture with empty space.
+          const h = Math.max(box.height, box.bottom);
           return JSON.stringify({ w: w, h: h });
         })()
         """
