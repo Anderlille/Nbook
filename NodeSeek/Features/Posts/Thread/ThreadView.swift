@@ -57,6 +57,8 @@ struct ThreadView: View {
     @State private var reactionToPrepare: (commentID: Int, reaction: CommentReaction)?
     @State private var pendingReaction: PendingReaction?
     @State private var showsReactionConfirmation = false
+    /// A missing floor is retried once with a fresh page before the notice is shown.
+    @State private var didRetryMissingFloor = false
     /// Fresh copy fetched in the background, offered as a pill instead of replacing the list.
     @State private var pendingDetail: PostDetail?
     @State private var actionError: String?
@@ -307,6 +309,7 @@ struct ThreadView: View {
         .menuRefreshable { await load(force: true) }
         .overlay(alignment: .bottom) { newCommentsPill }
         .onChange(of: page) { pendingDetail = nil }
+        .onChange(of: post.id) { didRetryMissingFloor = false }
         .task(id: post.id) {
             // The site pushes new comments; without a socket the closest we get is a quiet poll
             // that only reports the count, so the list never re-anchors under the reader's finger.
@@ -391,7 +394,18 @@ struct ThreadView: View {
             scrollPosition.scrollTo(y: threadHeadingHeight)
             return
         }
-        if !scrollToFloor(floor) { showMissingFloor() }
+        if !scrollToFloor(floor) {
+            // The reply may be newer than the cached page: fetch once more before giving up.
+            if !didRetryMissingFloor {
+                didRetryMissingFloor = true
+                Task {
+                    await load(force: true)
+                    requestedFloor = floor
+                }
+                return
+            }
+            showMissingFloor()
+        }
         requestedFloor = nil
     }
 
