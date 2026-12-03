@@ -8,6 +8,8 @@ import UIKit
 /// instead, and the indicator floats over the list rather than opening a gap.
 private struct FixedTopRefreshModifier: ViewModifier {
     let action: () async -> Void
+    /// Distance from the top of the list to the indicator.
+    var topPadding: CGFloat = 44
 
     @State private var controller = FixedTopRefreshController()
     @State private var isRefreshing = false
@@ -65,7 +67,8 @@ private struct FixedTopRefreshModifier: ViewModifier {
                         .controlSize(.small)
                         .padding(9)
                         .background(.regularMaterial, in: .circle)
-                        .padding(.top, 6)
+                        .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+                        .padding(.top, topPadding)
                         .allowsHitTesting(false)
                         .accessibilityLabel("正在刷新")
                 }
@@ -75,8 +78,9 @@ private struct FixedTopRefreshModifier: ViewModifier {
 
 extension View {
     /// Refreshes on a pull past the top without letting the content move at all.
-    func fixedTopRefresh(action: @escaping () async -> Void) -> some View {
-        modifier(FixedTopRefreshModifier(action: action))
+    func fixedTopRefresh(topPadding: CGFloat = 44,
+                         action: @escaping () async -> Void) -> some View {
+        modifier(FixedTopRefreshModifier(action: action, topPadding: topPadding))
     }
 }
 
