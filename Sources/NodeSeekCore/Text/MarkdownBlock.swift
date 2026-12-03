@@ -91,6 +91,9 @@ public enum MarkdownBlock: Equatable, Sendable {
                     for match in images {
                         text.append(String(expanded[start..<match.range.lowerBound])); flush()
                         if let image = match.bracketed ?? match.bare, let url = URL(string: String(image)) {
+                            // A picture that also appears as a link target can be emitted twice; one
+                            // copy is enough, and a duplicate shows as a second, broken image.
+                            if case .image(_, let previous)? = result.last, previous == url { continue }
                             result.append(.image(alt: String(match.alt ?? ""), url: url))
                         } else if let source = match.widget {
                             let value = String(source)
