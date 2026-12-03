@@ -39,7 +39,9 @@ final class SVGImageRenderer {
         <img src="\(url.absoluteString)" style="width:100%;display:block">
         </body></html>
         """
-        webView.loadHTMLString(html, baseURL: nil)
+        // A real origin: with a nil base URL the picture is requested without a referer or the
+        // session cookies, and hotlink protection then answers with an error page.
+        webView.loadHTMLString(html, baseURL: URL(string: "https://www.nodeseek.com"))
         let loaded = await waiter.wait()
         guard loaded else {
             host.detach()
