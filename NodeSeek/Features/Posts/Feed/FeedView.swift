@@ -135,9 +135,7 @@ struct FeedView: View {
         #endif
         .onSubmit(of: .search, submitSearch)
         .onChange(of: query) { if query.isEmpty { submittedQuery = "" } }
-        // UIKit's control animates the inset it opens; SwiftUI's does not, which flashed the
-        // pinned bar at the trigger point.
-        .nativeRefresh { await load(reset: true, force: true) }
+        .refreshable { await load(reset: true, force: true) }
         .menuRefreshable { await load(reset: true, force: true) }
         .task(id: requestKey) { await load(reset: true) }
         .task(id: account.revision) { if !recommended { await categories.refresh() } }
