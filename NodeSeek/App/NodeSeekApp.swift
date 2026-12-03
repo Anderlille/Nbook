@@ -9,6 +9,7 @@ struct NodeSeekApp: App {
     @State private var browser = InAppBrowserRouter.shared
     @State private var signInReward: Int?
     @Environment(\.scenePhase) private var scenePhase
+    @State private var backgroundedAt: Date?
     @AppStorage("appearance") private var appearance = AppAppearance.system
     #if targetEnvironment(macCatalyst)
     @State private var updater = MacUpdater()
@@ -81,7 +82,14 @@ struct NodeSeekApp: App {
                     }
                 }
                 .onChange(of: scenePhase) { _, phase in
+                    if phase == .background { backgroundedAt = .now }
                     if phase == .active {
+                        // A long stay in the background can leave the hidden web page's process
+                        // dead; rebuilding it is cheaper than a relaunch.
+                        if let backgroundedAt, Date.now.timeIntervalSince(backgroundedAt) > 60 {
+                            account.website.resetPage()
+                        }
+                        backgroundedAt = nil
                         Task {
                             await account.refresh()
                             if account.isLoggedIn { await account.inbox.refreshUnread() }

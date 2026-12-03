@@ -21,6 +21,16 @@ final class SiteReader {
     private var loadedDocument: URL?
     private static let firstDocument = NodeSeekRoute.feed(category: "", sort: .replyTime, page: 1).url
 
+    /// Drops the hidden web page without touching the signed-in state.
+    ///
+    /// iOS can kill a web view's content process while the app sits in the background; the page
+    /// then looks alive but every fetch fails, which reads as "no network" until relaunch.
+    func resetPage() {
+        operationID = UUID()
+        loadedDocument = nil
+        storedPage = nil
+    }
+
     func resetAuthentication() {
         operationID = UUID()
         authentication = nil

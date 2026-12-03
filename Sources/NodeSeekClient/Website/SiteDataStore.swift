@@ -89,6 +89,9 @@ public final class SiteDataStore {
 
     public var needsWebsite: Bool { reader.needsWebsite }
 
+    /// Rebuilds the hidden web page; call it when the app returns from a long background stay.
+    public func resetPage() { reader.resetPage() }
+
     /// Per-member records behind the level badge, kept so scrolling a thread does not re-ask
     /// for the same people.
     private var userInfoCache: [Int: (info: UserInfo?, expiresAt: Date)] = [:]
