@@ -128,7 +128,9 @@ struct AttendanceView: View {
             .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.28), value: data.gain != nil)
         }
         .navigationTitle("每日签到")
-        .task { if loader.value == nil { await load() } }
+        // Always re-read: the automatic sign-in may have already checked in while this page still
+        // holds the board from before it ran, which left the manual button showing.
+        .task { await load(force: true) }
         .onChange(of: autoSignIn) { _, enabled in
             guard enabled else { return }
             // Turning it on should take effect now, not at the next launch.
