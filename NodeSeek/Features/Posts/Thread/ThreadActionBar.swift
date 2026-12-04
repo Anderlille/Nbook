@@ -348,7 +348,7 @@ struct ThreadActionBar: View {
             isWriting = false
             restore()
             justSent = true
-            onPublished(value.text)
+            onPublished(value.content)
             // The balance refresh is not part of sending; it must not hold the button spinning.
             Task { await account.refresh(force: true) }
         } catch {
