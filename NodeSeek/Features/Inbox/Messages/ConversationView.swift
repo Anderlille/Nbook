@@ -203,19 +203,22 @@ struct ConversationView: View {
             account.website.resetPage()
         }
         do {
-            defer { isSending = false }
             try await account.inbox.send(text, markdown: true, peerID: peer.id, userID: userID)
+            isSending = false
             guard account.revision == revision else { return }
             draft.content = ""
             MessageDraftStore.save(draft, ownerID: userID, peerID: peer.id)
             scrollAfterSend = true
         } catch is CancellationError {
+            isSending = false
             return
         } catch {
+            isSending = false
             if account.revision == revision { self.error = LoadFailure(error) }
             account.website.resetPage()
             return
         }
+        // Reloading to show the message must not keep the button spinning.
         await load(force: true, replacingCurrentLoad: true)
     }
 }

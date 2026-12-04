@@ -348,7 +348,8 @@ struct ThreadActionBar: View {
             restore()
             justSent = true
             onPublished()
-            await account.refresh(force: true)
+            // The balance refresh is not part of sending; it must not hold the button spinning.
+            Task { await account.refresh(force: true) }
         } catch {
             guard account.revision == revision else { return }
             failure = SiteError.displayMessage(for: error)
