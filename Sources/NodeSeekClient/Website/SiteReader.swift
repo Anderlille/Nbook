@@ -61,6 +61,7 @@ final class SiteReader {
     }
     func jsonData(path: String, method: String = "GET", body: [String: Any]? = nil, userID: Int? = nil, headers: [String: String] = [:]) async throws -> Data {
         guard path.hasPrefix("/api/"), !path.hasPrefix("//") else { throw SiteError.invalidResponse }
+        if !(await pageAnswers()) { resetPage() }
         if let userID { try await prepareAccount(userID: userID) }
         else if page.url == nil { _ = try await account() }
         let encoded = try body.map { String(decoding: try JSONSerialization.data(withJSONObject: $0, options: .sortedKeys), as: UTF8.self) } ?? ""
@@ -86,6 +87,23 @@ final class SiteReader {
         return try await scriptData(AccountScripts.request, arguments: [
             "path": "/api/cAuth?target=NodeImage", "method": "GET", "body": "", "headers": [String: String]()
         ])
+    }
+
+    /// Whether the hidden page still runs code. A page whose process the system killed looks alive
+    /// but never answers, and a request sent to it would hang instead of failing.
+    private func pageAnswers() async -> Bool {
+        guard storedPage != nil else { return true }
+        let result = PageAnswer()
+        let page = self.page
+        Task { @MainActor in
+            if (try? await page.callJavaScript("1")) != nil { result.answered = true }
+        }
+        for _ in 0..<8 {
+            await Task.yield()
+            if result.answered { return true }
+            try? await Task.sleep(for: .milliseconds(60))
+        }
+        return false
     }
 
     private func prepareAccount(userID: Int) async throws {
@@ -308,4 +326,9 @@ enum ScriptNetworkError {
         default: nil
         }
     }
+}
+
+@MainActor
+private final class PageAnswer {
+    var answered = false
 }
