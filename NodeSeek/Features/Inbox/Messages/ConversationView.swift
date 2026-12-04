@@ -195,7 +195,7 @@ struct ConversationView: View {
         let token = UUID()
         sendToken = token
         Task {
-            try? await Task.sleep(for: .seconds(20))
+            try? await Task.sleep(for: .seconds(8))
             guard sendToken == token, isSending else { return }
             isSending = false
             error = LoadFailure(SiteError.message("发送超时，请重试。"))

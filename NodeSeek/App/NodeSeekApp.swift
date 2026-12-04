@@ -86,18 +86,17 @@ struct NodeSeekApp: App {
                     if phase == .background { backgroundedAt = .now }
                     if phase == .active {
                         let away = backgroundedAt.map { Date.now.timeIntervalSince($0) } ?? 0
-                        // Any absence at all can leave the hidden page dead, so every return starts
-                        // from a fresh one; that is what makes the first send work.
-                        let wasAwayLong = backgroundedAt != nil
-                        let wasAwayVeryLong = away > 60
+                        // Rebuilding on every return forced a full site load before the next
+                        // action, which made sending hang; only a long absence needs it.
+                        let wasAwayLong = away > 60
                         if wasAwayLong { account.website.resetPage() }
                         backgroundedAt = nil
                         Task {
                             // The first request on a rebuilt page can fail while the network and the
                             // web view come back; one quiet retry keeps the offline notice away.
-                            if wasAwayVeryLong { try? await Task.sleep(for: .milliseconds(400)) }
+                            if wasAwayLong { try? await Task.sleep(for: .milliseconds(400)) }
                             await account.refresh()
-                            if wasAwayVeryLong {
+                            if wasAwayLong {
                                 try? await Task.sleep(for: .milliseconds(1200))
                                 await account.refresh()
                             }
