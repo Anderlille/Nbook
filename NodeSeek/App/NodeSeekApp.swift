@@ -89,15 +89,19 @@ struct NodeSeekApp: App {
                         // dead; rebuilding it is cheaper than a relaunch.
                         // Rebuild on any real absence: a dead web page is what made sending look
                         // broken, and rebuilding before the reader acts costs one page load.
-                        let wasAwayLong = backgroundedAt.map { Date.now.timeIntervalSince($0) > 3 } ?? false
+                        let away = backgroundedAt.map { Date.now.timeIntervalSince($0) } ?? 0
+                        // Any real absence can leave the hidden page dead; rebuilding it before the
+                        // reader acts is what makes the first send work.
+                        let wasAwayLong = away > 3
+                        let wasAwayVeryLong = away > 60
                         if wasAwayLong { account.website.resetPage() }
                         backgroundedAt = nil
                         Task {
                             // The first request on a rebuilt page can fail while the network and the
                             // web view come back; one quiet retry keeps the offline notice away.
-                            if wasAwayLong { try? await Task.sleep(for: .milliseconds(400)) }
+                            if wasAwayVeryLong { try? await Task.sleep(for: .milliseconds(400)) }
                             await account.refresh()
-                            if wasAwayLong {
+                            if wasAwayVeryLong {
                                 try? await Task.sleep(for: .milliseconds(1200))
                                 await account.refresh()
                             }
