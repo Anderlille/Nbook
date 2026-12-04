@@ -92,6 +92,9 @@ public final class SiteDataStore {
     /// Rebuilds the hidden web page; call it when the app returns from a long background stay.
     public func resetPage() { reader.resetPage() }
 
+    /// Makes sure the hidden page still answers before a send that must not hang.
+    public func ensureResponsive() async { await reader.ensureResponsive() }
+
     /// Per-member records behind the level badge, kept so scrolling a thread does not re-ask
     /// for the same people.
     private var userInfoCache: [Int: (info: UserInfo?, expiresAt: Date)] = [:]

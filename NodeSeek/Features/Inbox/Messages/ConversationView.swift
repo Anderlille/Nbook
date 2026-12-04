@@ -190,6 +190,7 @@ struct ConversationView: View {
         guard !text.isEmpty, !isSending, conversation != nil, account.user?.id == userID, peer.id != userID else { return }
         isSending = true
         error = nil
+        await account.website.ensureResponsive()
         let revision = account.revision
         // The hidden page can stop answering after the app returns from the background.
         let token = UUID()

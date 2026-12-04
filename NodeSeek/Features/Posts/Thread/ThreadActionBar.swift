@@ -326,6 +326,7 @@ struct ThreadActionBar: View {
         let revision = account.revision
         sending = true
         defer { sending = false }
+        await account.website.ensureResponsive()
         // A page whose process died never answers, which left the button looking dead.
         let token = UUID()
         sendToken = token
