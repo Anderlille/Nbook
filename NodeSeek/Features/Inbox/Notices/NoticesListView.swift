@@ -66,16 +66,8 @@ struct NoticesListView: View {
             await load()
             hasLoadedOnce = !Task.isCancelled
         }
-        .task(id: isSelected) {
-            guard isSelected else { return }
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .seconds(6)) } catch { return }
-                guard !Task.isCancelled, scenePhase.isPollingActive else { continue }
-                // Skip while the reader's own request is using the shared page.
-                guard !account.website.isBusy else { continue }
-                await load(force: true)
-            }
-        }
+        // The list is read when the screen opens and on pull; only the unread count is polled, so
+        // a full page fetch never sits in front of the reader's own send.
         .onChange(of: scenePhase) { previous, phase in
             if previous != .active, phase == .active, isSelected, isVisible, hasLoadedOnce {
                 Task { await load(force: true) }
