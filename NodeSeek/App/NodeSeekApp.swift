@@ -87,7 +87,9 @@ struct NodeSeekApp: App {
                     if phase == .active {
                         // A long stay in the background can leave the hidden web page's process
                         // dead; rebuilding it is cheaper than a relaunch.
-                        let wasAwayLong = backgroundedAt.map { Date.now.timeIntervalSince($0) > 60 } ?? false
+                        // Rebuild on any real absence: a dead web page is what made sending look
+                        // broken, and rebuilding before the reader acts costs one page load.
+                        let wasAwayLong = backgroundedAt.map { Date.now.timeIntervalSince($0) > 3 } ?? false
                         if wasAwayLong { account.website.resetPage() }
                         backgroundedAt = nil
                         Task {
