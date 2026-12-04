@@ -85,10 +85,6 @@ struct NodeSeekApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { backgroundedAt = .now }
                     if phase == .active {
-                        // A long stay in the background can leave the hidden web page's process
-                        // dead; rebuilding it is cheaper than a relaunch.
-                        // Rebuild on any real absence: a dead web page is what made sending look
-                        // broken, and rebuilding before the reader acts costs one page load.
                         let away = backgroundedAt.map { Date.now.timeIntervalSince($0) } ?? 0
                         // Any real absence can leave the hidden page dead; rebuilding it before the
                         // reader acts is what makes the first send work.
