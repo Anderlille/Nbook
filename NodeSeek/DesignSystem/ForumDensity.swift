@@ -41,102 +41,68 @@ enum ForumDensity: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Every measurement for one density, in one place: the four rows below read side by side, so a
+    /// value can be tuned without hunting through a dozen switches.
+    private struct Metrics {
+        let rowCornerRadius: CGFloat
+        let rowPadding: CGFloat
+        let titleSize: CGFloat
+        let rowContentSpacing: CGFloat
+        let rowVerticalInset: CGFloat
+        let rowHorizontalInset: CGFloat
+        let commentCornerRadius: CGFloat
+        let commentHorizontal: (header: CGFloat, plain: CGFloat)
+        let commentTop: (header: CGFloat, plain: CGFloat)
+        let commentSpacing: CGFloat
+    }
+
+    private var metrics: Metrics {
+        switch self {
+        case .relaxed:
+            Metrics(rowCornerRadius: 22, rowPadding: 16, titleSize: 17, rowContentSpacing: 10,
+                    rowVerticalInset: 6, rowHorizontalInset: 16, commentCornerRadius: 20,
+                    commentHorizontal: (16, 20), commentTop: (15, 20), commentSpacing: 12)
+        case .compact:
+            Metrics(rowCornerRadius: 22, rowPadding: 12, titleSize: 16, rowContentSpacing: 7,
+                    rowVerticalInset: 4, rowHorizontalInset: 12, commentCornerRadius: 20,
+                    commentHorizontal: (12, 14), commentTop: (11, 14), commentSpacing: 8)
+        case .fine:
+            Metrics(rowCornerRadius: 22, rowPadding: 8, titleSize: 15, rowContentSpacing: 5,
+                    rowVerticalInset: 3, rowHorizontalInset: 12, commentCornerRadius: 20,
+                    commentHorizontal: (8, 10), commentTop: (8, 10), commentSpacing: 6)
+        case .dense:
+            Metrics(rowCornerRadius: 22, rowPadding: 12, titleSize: 14, rowContentSpacing: 3,
+                    rowVerticalInset: 2, rowHorizontalInset: 16, commentCornerRadius: 20,
+                    commentHorizontal: (11, 12), commentTop: (4, 6), commentSpacing: 3)
+        }
+    }
+
     // MARK: - Feed rows
 
-    var rowCornerRadius: CGFloat {
-        switch self {
-        case .relaxed: 22
-        // Every density that keeps bubbles keeps the shipped radius; only the spacing tightens.
-        case .compact: 22
-        case .fine: 22
-        case .dense: 22
-        }
-    }
-
-    var rowPadding: CGFloat {
-        switch self {
-        case .relaxed: 16
-        case .compact: 12
-        case .fine: 8
-        case .dense: 12
-        }
-    }
-
+    var rowCornerRadius: CGFloat { metrics.rowCornerRadius }
+    var rowPadding: CGFloat { metrics.rowPadding }
     /// Post titles shrink with the density so a tight card does not stay headline-sized.
-    var titleSize: CGFloat {
-        switch self {
-        case .relaxed: 17
-        case .compact: 16
-        case .fine: 15
-        case .dense: 14
-        }
-    }
-
-    var rowContentSpacing: CGFloat {
-        switch self {
-        case .relaxed: 10
-        case .compact: 7
-        case .fine: 5
-        case .dense: 3
-        }
-    }
-
-    var rowVerticalInset: CGFloat {
-        switch self {
-        case .relaxed: 6
-        case .compact: 4
-        case .fine: 3
-        case .dense: 2
-        }
-    }
-
-    var rowHorizontalInset: CGFloat {
-        switch self {
-        case .relaxed: 16
-        case .compact: 12
-        case .fine: 12
-        case .dense: 16
-        }
-    }
+    var titleSize: CGFloat { metrics.titleSize }
+    var rowContentSpacing: CGFloat { metrics.rowContentSpacing }
+    var rowVerticalInset: CGFloat { metrics.rowVerticalInset }
+    var rowHorizontalInset: CGFloat { metrics.rowHorizontalInset }
 
     // MARK: - Reply bubbles
 
-    var commentCornerRadius: CGFloat {
-        switch self {
-        case .relaxed: 20
-        case .compact: 20
-        case .fine: 20
-        case .dense: 20
-        }
-    }
+    var commentCornerRadius: CGFloat { metrics.commentCornerRadius }
 
     /// The opening post has no header, so it keeps a wider gutter than a reply does.
     func commentHorizontalPadding(showsHeader: Bool) -> CGFloat {
-        switch self {
-        case .relaxed: showsHeader ? 16 : 20
-        case .compact: showsHeader ? 12 : 14
-        case .fine: showsHeader ? 8 : 10
-        case .dense: showsHeader ? 11 : 12
-        }
+        let gutter = metrics.commentHorizontal
+        return showsHeader ? gutter.header : gutter.plain
     }
 
     func commentTopPadding(showsHeader: Bool) -> CGFloat {
-        switch self {
-        case .relaxed: showsHeader ? 15 : 20
-        case .compact: showsHeader ? 11 : 14
-        case .fine: showsHeader ? 8 : 10
-        case .dense: showsHeader ? 4 : 6
-        }
+        let top = metrics.commentTop
+        return showsHeader ? top.header : top.plain
     }
 
-    var commentSpacing: CGFloat {
-        switch self {
-        case .relaxed: 12
-        case .compact: 8
-        case .fine: 6
-        case .dense: 3
-        }
-    }
+    var commentSpacing: CGFloat { metrics.commentSpacing }
 
     /// The value the feed's zoom transition clips with, read outside a view body.
     static var storedRowCornerRadius: CGFloat {
