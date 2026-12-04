@@ -71,6 +71,8 @@ struct NoticesListView: View {
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(6)) } catch { return }
                 guard !Task.isCancelled, scenePhase.isPollingActive else { continue }
+                // Skip while the reader's own request is using the shared page.
+                guard !account.website.isBusy else { continue }
                 await load(force: true)
             }
         }

@@ -98,6 +98,9 @@ public final class SiteDataStore {
     /// The page is worth re-checking, e.g. after the app spent time in the background.
     public func markNeedsLivenessCheck() { reader.markNeedsLivenessCheck() }
 
+    /// Whether a request is already using the shared page.
+    public var isBusy: Bool { reader.isBusy }
+
     /// Per-member records behind the level badge, kept so scrolling a thread does not re-ask
     /// for the same people.
     private var userInfoCache: [Int: (info: UserInfo?, expiresAt: Date)] = [:]

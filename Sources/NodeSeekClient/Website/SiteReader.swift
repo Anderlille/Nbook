@@ -23,6 +23,7 @@ final class SiteReader {
     private var retryAfterReset = false
     /// Whether the page should be checked before the next send.
     private var needsLivenessCheck = true
+    private var busyCount = 0
     private static let firstDocument = NodeSeekRoute.feed(category: "", sort: .replyTime, page: 1).url
 
     /// Drops the hidden web page without touching the signed-in state.
@@ -138,7 +139,13 @@ final class SiteReader {
         try checkedScriptData(await runScript(script, arguments: arguments))
     }
 
+    /// True while a request is using the page. Polling checks it so it never queues ahead of the
+    /// reader's own action: every request shares one web view, and they run one at a time.
+    var isBusy: Bool { busyCount > 0 }
+
     private func runScript(_ script: String, arguments: [String: Any] = [:]) async throws -> Any? {
+        busyCount += 1
+        defer { busyCount -= 1 }
         let boundedScript = #"""
         const fetch = async (url, options = {}) => {
             try { return await globalThis.fetch(url, {...options,signal:AbortSignal.timeout(\#(Int(Self.requestTimeout * 1000)))}); }
