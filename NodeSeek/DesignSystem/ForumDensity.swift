@@ -7,6 +7,8 @@ enum DisplaySettings {
     static let showsViewCount = "display.feed.showsViewCount"
     static let showsCategory = "display.feed.showsCategory"
     static let titleLines = "display.feed.titleLines"
+    /// The community's last chosen sort, restored on the next launch.
+    static let feedSort = "display.feed.sort"
 }
 
 /// How much chrome post cards and reply bubbles carry.

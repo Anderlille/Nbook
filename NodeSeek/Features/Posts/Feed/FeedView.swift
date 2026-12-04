@@ -61,7 +61,7 @@ struct FeedView: View {
         isSearch: Bool = false,
         recommended: Bool = false,
         initialCategory: String = "",
-        initialSort: FeedSort = .postTime,
+        initialSort: FeedSort? = nil,
         initialQuery: String = "",
         isLinkedPage: Bool = false,
         selectedPostID: Int? = nil,
@@ -72,7 +72,11 @@ struct FeedView: View {
         self.isLinkedPage = isLinkedPage
         self.selectedPostID = selectedPostID
         self.scrollToTopRequest = scrollToTopRequest
-        _category = State(initialValue:initialCategory); _sort = State(initialValue:initialSort)
+        // A link or a search carries its own sort; only the community home remembers a choice.
+        let remembered = UserDefaults.standard.string(forKey: DisplaySettings.feedSort)
+            .flatMap(FeedSort.init(rawValue:))
+        _category = State(initialValue:initialCategory)
+        _sort = State(initialValue: initialSort ?? remembered ?? .postTime)
         _query = State(initialValue:initialQuery); _submittedQuery = State(initialValue:initialQuery)
     }
 
@@ -318,6 +322,10 @@ struct FeedView: View {
             }
         }
         .environment(\.timestampToken, timeToken)
+        .onChange(of: sort) { _, value in
+            guard !isSearch, !isLinkedPage else { return }
+            UserDefaults.standard.set(value.rawValue, forKey: DisplaySettings.feedSort)
+        }
         .seekCanvas(margins: .keepsGutter)
         // Attached to the list itself, so the indicator is placed from the list's top edge and not
         // from the top of the screen.
