@@ -86,9 +86,9 @@ struct NodeSeekApp: App {
                     if phase == .background { backgroundedAt = .now }
                     if phase == .active {
                         let away = backgroundedAt.map { Date.now.timeIntervalSince($0) } ?? 0
-                        // Any real absence can leave the hidden page dead; rebuilding it before the
-                        // reader acts is what makes the first send work.
-                        let wasAwayLong = away > 3
+                        // Any absence at all can leave the hidden page dead, so every return starts
+                        // from a fresh one; that is what makes the first send work.
+                        let wasAwayLong = backgroundedAt != nil
                         let wasAwayVeryLong = away > 60
                         if wasAwayLong { account.website.resetPage() }
                         backgroundedAt = nil
