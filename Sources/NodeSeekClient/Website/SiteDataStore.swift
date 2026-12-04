@@ -95,6 +95,9 @@ public final class SiteDataStore {
     /// Makes sure the hidden page still answers before a send that must not hang.
     public func ensureResponsive() async { await reader.ensureResponsive() }
 
+    /// The page is worth re-checking, e.g. after the app spent time in the background.
+    public func markNeedsLivenessCheck() { reader.markNeedsLivenessCheck() }
+
     /// Per-member records behind the level badge, kept so scrolling a thread does not re-ask
     /// for the same people.
     private var userInfoCache: [Int: (info: UserInfo?, expiresAt: Date)] = [:]

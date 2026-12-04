@@ -21,6 +21,8 @@ final class SiteReader {
     private var loadedDocument: URL?
     /// Set when the page is rebuilt; the next transient failure gets one more try.
     private var retryAfterReset = false
+    /// Whether the page should be checked before the next send.
+    private var needsLivenessCheck = true
     private static let firstDocument = NodeSeekRoute.feed(category: "", sort: .replyTime, page: 1).url
 
     /// Drops the hidden web page without touching the signed-in state.
@@ -32,6 +34,7 @@ final class SiteReader {
         loadedDocument = nil
         storedPage = nil
         retryAfterReset = true
+        needsLivenessCheck = true
     }
 
     func resetAuthentication() {
@@ -88,11 +91,18 @@ final class SiteReader {
         ])
     }
 
-    /// Rebuilds the page if it no longer runs code. Called before a send, not before every
-    /// request: the probe costs a round trip and made ordinary requests slower.
+    /// Rebuilds the page if it no longer runs code.
+    ///
+    /// Only checked once after the app returns to the foreground: probing before every send cost a
+    /// round trip each time, and a busy page could look dead and force a full reload.
     func ensureResponsive() async {
+        guard needsLivenessCheck else { return }
+        needsLivenessCheck = false
         if !(await pageAnswers()) { resetPage() }
     }
+
+    /// Marks the page as worth checking, e.g. when the app comes back to the foreground.
+    func markNeedsLivenessCheck() { needsLivenessCheck = true }
 
     /// Whether the hidden page still runs code. A page whose process the system killed looks alive
     /// but never answers, and a request sent to it would hang instead of failing.
