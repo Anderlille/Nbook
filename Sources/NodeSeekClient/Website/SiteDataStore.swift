@@ -52,10 +52,12 @@ public final class SiteDataStore {
     #endif
     private let loadAuthentication: @MainActor () async throws -> AuthenticationSnapshot
     private var cache = ResponseCache<SiteRequestKey>()
-    /// Feed and thread pages from earlier launches, shown while fresh ones load.
+    /// Pages from earlier launches, shown while fresh ones load.
     private let disk: PersistentResponseStore?
     private let defaults: UserDefaults
-    private static let persistedKinds: Set<String> = ["feed", "thread"]
+    private static let persistedKinds: Set<String> = [
+        "feed", "thread", "notices", "messages", "conversation", "profile", "attendance"
+    ]
     private static let accountDefaultsKey = "SiteDataStore.persistedAccount"
     @MainActor
     private final class DecodedResponse {
