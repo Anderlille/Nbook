@@ -12,6 +12,7 @@ struct MessageThreadsView: View {
     @State private var isVisible = false
     @State private var error: LoadFailure?
     @State private var inFlight: Task<Void, Never>?
+    @State private var loadToken: UUID?
     @State private var query = ""
     @FocusState private var searchFocused: Bool
     @State private var memberSearch: (query: String, recipients: [MessageRecipient], error: LoadFailure?)?
@@ -200,8 +201,11 @@ struct MessageThreadsView: View {
         }
         let task = Task { @MainActor in await performLoad(force: force) }
         inFlight = task
+        let token = UUID()
+        loadToken = token
         await task.value
-        inFlight = nil
+        // A cancelled load finishes after its replacement started; only clear its own entry.
+        if loadToken == token { inFlight = nil }
     }
 
     private func performLoad(force: Bool) async {

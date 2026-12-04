@@ -8,8 +8,6 @@ import UIKit
 /// instead, and the indicator floats over the list rather than opening a gap.
 private struct FixedTopRefreshModifier: ViewModifier {
     let action: () async -> Void
-    /// Distance from the top of the list to the indicator, used when no absolute position is set.
-    var topPadding: CGFloat = 44
     /// Screen position shared by every list, so the indicator sits at the same height everywhere.
     var absoluteTop: CGFloat = 122
 
@@ -102,9 +100,8 @@ private struct FixedTopRefreshModifier: ViewModifier {
 
 extension View {
     /// Refreshes on a pull past the top without letting the content move at all.
-    func fixedTopRefresh(topPadding: CGFloat = 44,
-                         action: @escaping () async -> Void) -> some View {
-        modifier(FixedTopRefreshModifier(action: action, topPadding: topPadding))
+    func fixedTopRefresh(action: @escaping () async -> Void) -> some View {
+        modifier(FixedTopRefreshModifier(action: action))
     }
 }
 
@@ -173,22 +170,5 @@ private struct ScrollViewProbe: UIViewRepresentable {
             return best
         }
 
-        private static func list(in view: UIView) -> UIScrollView? {
-            var best: UIScrollView?
-            // Start below zero so a scroll view that has not measured its content yet still wins.
-            var bestHeight: CGFloat = -1
-            func walk(_ node: UIView) {
-                for sub in node.subviews {
-                    if let scroll = sub as? UIScrollView, scroll.bounds.width > 0,
-                       scroll.contentSize.height > bestHeight {
-                        bestHeight = scroll.contentSize.height
-                        best = scroll
-                    }
-                    walk(sub)
-                }
-            }
-            walk(view)
-            return best
-        }
     }
 }

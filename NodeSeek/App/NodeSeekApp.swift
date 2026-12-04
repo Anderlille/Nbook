@@ -66,10 +66,12 @@ struct NodeSeekApp: App {
                     await account.rememberCurrentAccount()
                     await runAutoSignIn()
                 }
-                .task(id: "\(scenePhase.isPollingActive)|\(account.revision)") {
-                    guard scenePhase.isPollingActive, account.isLoggedIn else { return }
+                // Keyed on the phase alone: tying it to `revision` restarted the loop on every
+                // refresh, so the badge was polled far more often than every six seconds.
+                .task(id: scenePhase.isPollingActive) {
+                    guard scenePhase.isPollingActive else { return }
                     while !Task.isCancelled {
-                        await account.inbox.refreshUnread()
+                        if account.isLoggedIn { await account.inbox.refreshUnread() }
                         // A count is a tiny request; polling it often is what makes the badge feel live.
                         do { try await Task.sleep(for: .seconds(6)) } catch { return }
                     }

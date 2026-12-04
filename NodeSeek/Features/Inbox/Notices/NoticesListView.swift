@@ -16,6 +16,7 @@ struct NoticesListView: View {
     @State private var loadErrors: [NoticeKind: LoadFailure] = [:]
     @State private var updateError: LoadFailure?
     @State private var inFlight: Task<Void, Never>?
+    @State private var loadToken: UUID?
 
     var body: some View {
         let items = activity
@@ -99,8 +100,11 @@ struct NoticesListView: View {
         }
         let task = Task { @MainActor in await performLoad(force: force) }
         inFlight = task
+        let token = UUID()
+        loadToken = token
         await task.value
-        inFlight = nil
+        // A cancelled load finishes after its replacement started; only clear its own entry.
+        if loadToken == token { inFlight = nil }
     }
 
     private func performLoad(force: Bool) async {
