@@ -25,6 +25,7 @@ struct ThreadActionBar: View {
     @State private var draft = ThreadReplyDraft()
     @State private var ownerID: Int?
     @State private var sending = false
+    @State private var sendToken: UUID?
     @State private var justSent = false
     @State private var editor: EditorRequest?
     @State private var failure: String?
@@ -325,6 +326,16 @@ struct ThreadActionBar: View {
         let revision = account.revision
         sending = true
         defer { sending = false }
+        // A page whose process died never answers, which left the button looking dead.
+        let token = UUID()
+        sendToken = token
+        Task {
+            try? await Task.sleep(for: .seconds(20))
+            guard sendToken == token, sending else { return }
+            sending = false
+            failure = "发送超时，请重试。"
+            account.website.resetPage()
+        }
         do {
             let result: ReactionResponse = try await account.website.perform(.publish(draft: value, mode: mode), userID: ownerID)
             guard result.success else { throw SiteError.message(result.message ?? "回复未能发送，请重试。") }
@@ -340,6 +351,8 @@ struct ThreadActionBar: View {
         } catch {
             guard account.revision == revision else { return }
             failure = SiteError.displayMessage(for: error)
+            // Rebuild the hidden page so the next attempt does not fail the same way.
+            account.website.resetPage()
         }
     }
 }

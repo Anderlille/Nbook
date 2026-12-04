@@ -9,6 +9,7 @@ struct ConversationView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var loadID: UUID?
     @State private var isSending = false
+    @State private var sendToken: UUID?
     @State private var error: LoadFailure?
     private var conversation: ConversationData? { account.inbox.conversations[peer.id] }
     @State private var draft = MessageDraft()
@@ -190,6 +191,16 @@ struct ConversationView: View {
         isSending = true
         error = nil
         let revision = account.revision
+        // The hidden page can stop answering after the app returns from the background.
+        let token = UUID()
+        sendToken = token
+        Task {
+            try? await Task.sleep(for: .seconds(20))
+            guard sendToken == token, isSending else { return }
+            isSending = false
+            error = LoadFailure(SiteError.message("发送超时，请重试。"))
+            account.website.resetPage()
+        }
         do {
             defer { isSending = false }
             try await account.inbox.send(text, markdown: true, peerID: peer.id, userID: userID)
@@ -201,6 +212,7 @@ struct ConversationView: View {
             return
         } catch {
             if account.revision == revision { self.error = LoadFailure(error) }
+            account.website.resetPage()
             return
         }
         await load(force: true, replacingCurrentLoad: true)
