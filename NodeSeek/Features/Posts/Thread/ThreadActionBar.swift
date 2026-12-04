@@ -13,7 +13,7 @@ struct ThreadActionBar: View {
     @Binding var isWriting: Bool
     let onCollection: () -> Void
     let onSignIn: () -> Void
-    let onPublished: () -> Void
+    let onPublished: (String) -> Void
 
     @Environment(AccountSession.self) private var account
     @Environment(\.colorScheme) private var colorScheme
@@ -120,10 +120,11 @@ struct ThreadActionBar: View {
                 guard author == account.user?.id else { return }
                 draft = ThreadReplyDraft(stored: value, postID: post.id)
             }) { _ in
+                let sent = draft.text
                 draft = ThreadReplyDraft()
                 isWriting = false
                 justSent = true
-                onPublished()
+                onPublished(sent)
             }
             Group {
                 if reduceMotion { page }
@@ -347,7 +348,7 @@ struct ThreadActionBar: View {
             isWriting = false
             restore()
             justSent = true
-            onPublished()
+            onPublished(value.text)
             // The balance refresh is not part of sending; it must not hold the button spinning.
             Task { await account.refresh(force: true) }
         } catch {
