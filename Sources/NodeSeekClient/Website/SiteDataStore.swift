@@ -222,7 +222,9 @@ public final class SiteDataStore {
         let auth = try await authenticationForRead()
         let key = threadKey(id: id, page: page, includeBlocked: includeBlocked, viewerID: auth.user?.id)
         do {
-            return try await value(key: key, lifetime: 60, force: force) {
+            // Two minutes, the same window the Android client uses: long enough that stepping back
+            // into a thread costs nothing, short enough that it is rarely stale.
+            return try await value(key: key, lifetime: 120, force: force) {
                 let data = try await self.reader.threadData(id: id, page: page, includeBlocked: includeBlocked)
                 try self.checkIdentity(auth)
                 return data
@@ -249,7 +251,8 @@ public final class SiteDataStore {
     public func feed(_ route: NodeSeekRoute,includeBlocked: Bool = false, force: Bool = false) async throws -> FeedPage {
         let auth = try await authenticationForRead()
         let key = feedKey(route, includeBlocked: includeBlocked, viewerID: auth.user?.id)
-        return try await value(key: key, lifetime: 15, force: force) {
+        // Five minutes for the feed, matching the Android client's list cache.
+        return try await value(key: key, lifetime: 300, force: force) {
             let data = try await self.reader.feedData(route,includeBlocked:includeBlocked)
             try self.checkIdentity(auth)
             return data
