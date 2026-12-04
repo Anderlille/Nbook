@@ -92,12 +92,6 @@ public final class SiteDataStore {
     /// Rebuilds the hidden web page; call it when the app returns from a long background stay.
     public func resetPage() { reader.resetPage() }
 
-    /// Makes sure the hidden page still answers before a send that must not hang.
-    public func ensureResponsive() async { await reader.ensureResponsive() }
-
-    /// The page is worth re-checking, e.g. after the app spent time in the background.
-    public func markNeedsLivenessCheck() { reader.markNeedsLivenessCheck() }
-
     /// Whether a request is already using the shared page.
     public var isBusy: Bool { reader.isBusy }
 

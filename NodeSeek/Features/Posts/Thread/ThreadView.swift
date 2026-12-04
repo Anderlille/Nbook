@@ -59,7 +59,6 @@ struct ThreadView: View {
     @State private var showsReactionConfirmation = false
     /// A missing floor is retried once with a fresh page before the notice is shown.
     @State private var didRetryMissingFloor = false
-    @State private var pendingReplies: [PendingReply] = []
     /// Fresh copy fetched in the background, offered as a pill instead of replacing the list.
     @State private var pendingDetail: PostDetail?
     @State private var actionError: String?
@@ -158,11 +157,6 @@ struct ThreadView: View {
                     }
                     ForEach(visibleReplies(in: pages.detail), id: \.floorIndex) { comment in
                         commentView(comment, drawsCard: false)
-                    }
-                    // The site does not return the new reply, so it is shown at once and the
-                    // reload below replaces it with the real one.
-                    ForEach(pendingReplies) { reply in
-                        pendingReplyView(reply)
                     }
                     if !isLoading && error == nil {
                         if pages.loaded.upperBound < pages.total {
@@ -290,7 +284,7 @@ struct ThreadView: View {
                         Task { await setCollection(collected) }
                     },
                     onSignIn: { showsSignIn = true },
-                    onPublished: { text in publish(text) }
+                    onPublished: { refreshID = UUID() }
                 )
                 .padding(.horizontal, 20)
                 .readableColumn()
@@ -415,35 +409,6 @@ struct ThreadView: View {
             showMissingFloor()
         }
         requestedFloor = nil
-    }
-
-    /// Shows the reply straight away, then reloads the page and lets the real one take its place.
-    private func publish(_ text: String) {
-        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !body.isEmpty { pendingReplies.append(PendingReply(text: body, date: .now)) }
-        Task {
-            await load(force: true)
-            // Keep the local copy if the reload failed, so the reply never seems to vanish.
-            if error == nil { pendingReplies.removeAll() }
-        }
-    }
-
-    private func pendingReplyView(_ reply: PendingReply) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            AvatarView(name: account.user?.name ?? "", url: account.user?.avatarURL, size: 33)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(account.user?.name ?? "我").font(.subheadline.weight(.semibold))
-                    Text("刚刚").font(.caption).foregroundStyle(.secondary)
-                }
-                ForumMarkdown(markdown: reply.text, loadsBlocksOnScroll: false) { _ in }
-                    .environment(\.selectsMarkdownText, true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, density.commentHorizontalPadding(showsHeader: true))
-        .padding(.vertical, density.commentTopPadding(showsHeader: true))
-        .opacity(0.75)
     }
 
     private func hasVisibleFloor(_ floor: Int) -> Bool {
@@ -800,10 +765,4 @@ struct ThreadView: View {
             else { self.error = error }
         }
     }
-}
-
-private struct PendingReply: Identifiable {
-    let id = UUID()
-    let text: String
-    let date: Date
 }

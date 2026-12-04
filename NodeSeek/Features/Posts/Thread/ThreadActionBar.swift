@@ -13,7 +13,7 @@ struct ThreadActionBar: View {
     @Binding var isWriting: Bool
     let onCollection: () -> Void
     let onSignIn: () -> Void
-    let onPublished: (String) -> Void
+    let onPublished: () -> Void
 
     @Environment(AccountSession.self) private var account
     @Environment(\.colorScheme) private var colorScheme
@@ -120,11 +120,10 @@ struct ThreadActionBar: View {
                 guard author == account.user?.id else { return }
                 draft = ThreadReplyDraft(stored: value, postID: post.id)
             }) { _ in
-                let sent = draft.text
                 draft = ThreadReplyDraft()
                 isWriting = false
                 justSent = true
-                onPublished(sent)
+                onPublished()
             }
             Group {
                 if reduceMotion { page }
@@ -327,7 +326,6 @@ struct ThreadActionBar: View {
         let revision = account.revision
         sending = true
         defer { sending = false }
-        await account.website.ensureResponsive()
         // A page whose process died never answers, which left the button looking dead.
         let token = UUID()
         sendToken = token
@@ -348,14 +346,12 @@ struct ThreadActionBar: View {
             isWriting = false
             restore()
             justSent = true
-            onPublished(value.content)
+            onPublished()
             // The balance refresh is not part of sending; it must not hold the button spinning.
             Task { await account.refresh(force: true) }
         } catch {
             guard account.revision == revision else { return }
             failure = SiteError.displayMessage(for: error)
-            // Rebuild the hidden page so the next attempt does not fail the same way.
-            account.website.resetPage()
         }
     }
 }

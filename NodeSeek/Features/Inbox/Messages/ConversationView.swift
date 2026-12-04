@@ -190,7 +190,6 @@ struct ConversationView: View {
         guard !text.isEmpty, !isSending, conversation != nil, account.user?.id == userID, peer.id != userID else { return }
         isSending = true
         error = nil
-        await account.website.ensureResponsive()
         let revision = account.revision
         // The hidden page can stop answering after the app returns from the background.
         let token = UUID()
@@ -200,7 +199,6 @@ struct ConversationView: View {
             guard sendToken == token, isSending else { return }
             isSending = false
             error = LoadFailure(SiteError.message("发送超时，请重试。"))
-            account.website.resetPage()
         }
         do {
             try await account.inbox.send(text, markdown: true, peerID: peer.id, userID: userID)
@@ -215,7 +213,6 @@ struct ConversationView: View {
         } catch {
             isSending = false
             if account.revision == revision { self.error = LoadFailure(error) }
-            account.website.resetPage()
             return
         }
         // Reloading to show the message must not keep the button spinning.

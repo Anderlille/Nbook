@@ -21,8 +21,6 @@ final class SiteReader {
     private var loadedDocument: URL?
     /// Set when the page is rebuilt; the next transient failure gets one more try.
     private var retryAfterReset = false
-    /// Whether the page should be checked before the next send.
-    private var needsLivenessCheck = true
     private var busyCount = 0
     private static let firstDocument = NodeSeekRoute.feed(category: "", sort: .replyTime, page: 1).url
 
@@ -35,7 +33,6 @@ final class SiteReader {
         loadedDocument = nil
         storedPage = nil
         retryAfterReset = true
-        needsLivenessCheck = true
     }
 
     func resetAuthentication() {
@@ -90,39 +87,6 @@ final class SiteReader {
         return try await scriptData(AccountScripts.request, arguments: [
             "path": "/api/cAuth?target=NodeImage", "method": "GET", "body": "", "headers": [String: String]()
         ])
-    }
-
-    /// Rebuilds the page if it no longer runs code.
-    ///
-    /// Only checked once after the app returns to the foreground: probing before every send cost a
-    /// round trip each time, and a busy page could look dead and force a full reload.
-    func ensureResponsive() async {
-        guard needsLivenessCheck else { return }
-        needsLivenessCheck = false
-        if !(await pageAnswers()) { resetPage() }
-    }
-
-    /// Marks the page as worth checking, e.g. when the app comes back to the foreground.
-    func markNeedsLivenessCheck() { needsLivenessCheck = true }
-
-    /// Whether the hidden page still runs code. A page whose process the system killed looks alive
-    /// but never answers, and a request sent to it would hang instead of failing.
-    private func pageAnswers() async -> Bool {
-        guard storedPage != nil else { return true }
-        let result = PageAnswer()
-        let page = self.page
-        Task { @MainActor in
-            if (try? await page.callJavaScript("1")) != nil { result.answered = true }
-        }
-        for _ in 0..<4 {
-            await Task.yield()
-            if result.answered { return true }
-        }
-        for _ in 0..<8 {
-            if result.answered { return true }
-            try? await Task.sleep(for: .milliseconds(60))
-        }
-        return result.answered
     }
 
     private func prepareAccount(userID: Int) async throws {
@@ -351,9 +315,4 @@ enum ScriptNetworkError {
         default: nil
         }
     }
-}
-
-@MainActor
-private final class PageAnswer {
-    var answered = false
 }

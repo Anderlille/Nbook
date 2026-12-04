@@ -95,7 +95,6 @@ struct NodeSeekApp: App {
                         // action, which made sending hang; only a long absence needs it.
                         let wasAwayLong = away > 60
                         if wasAwayLong { account.website.resetPage() }
-                        else if backgroundedAt != nil { account.website.markNeedsLivenessCheck() }
                         backgroundedAt = nil
                         Task {
                             // The first request on a rebuilt page can fail while the network and the
