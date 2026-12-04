@@ -423,7 +423,8 @@ struct ThreadView: View {
         if !body.isEmpty { pendingReplies.append(PendingReply(text: body, date: .now)) }
         Task {
             await load(reset: true, force: true)
-            pendingReplies.removeAll()
+            // Keep the local copy if the reload failed, so the reply never seems to vanish.
+            if error == nil { pendingReplies.removeAll() }
         }
     }
 
